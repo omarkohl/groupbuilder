@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.Arrays;
 import java.util.List;
 
+import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -23,8 +24,7 @@ public class TestSelector {
 
 	@Before
 	public void before() {
-		RandomDoublesSingleton
-				.returnElementsFromList(Arrays.asList(.0, .1, .2, .3, .4, .5, .6, .7, .8, .85, .9, .91, .92));
+		RandomDoublesSingleton.returnElementsFromList(Arrays.asList(.0, .1, .2, .3, .4, .5, .6, .7, .8, .85, .9, .91, .92));
 		participantA = new Participant("participantA");
 		participantB = new Participant("participantB");
 		participantC = new Participant("participantC");
@@ -40,6 +40,11 @@ public class TestSelector {
 		participantF.addPreferredTopics(Arrays.asList("Topic 3"));
 		participantG.addPreferredTopics(Arrays.asList("Topic 3"));
 		participantH.addPreferredTopics(Arrays.asList("Topic 3"));
+	}
+
+	@AfterClass
+	public static void afterClass() {
+		RandomDoublesSingleton.returnRandomNumbers();
 	}
 
 	@Test

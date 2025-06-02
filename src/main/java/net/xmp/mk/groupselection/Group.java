@@ -13,7 +13,7 @@ public class Group {
 	private final Set<Participant> participants;
 	private final String topic;
 
-	public Group(Collection<Participant> participants, String topic) {
+	public Group(final Collection<Participant> participants, final String topic) {
 		this.topic = topic;
 		this.participants = UnmodifiableSet.unmodifiableSet(new HashSet<>(participants));
 	}
@@ -22,13 +22,14 @@ public class Group {
 		return participants;
 	}
 
-	public void print(char groupId) {
+	public void print(final char groupId) {
 		final String participantsString = participants.stream().map(p -> p.name()).collect(Collectors.joining(", "));
-		System.out.println("Group: " + groupId + ": " + participantsString);
+		final String topicString = topic == null ? "<No topic suggestion>" : topic;
+		System.out.println("Group " + groupId + ": " + topicString + "\n\t" + participantsString);
 	}
 
 	@Override
-	public boolean equals(Object that) {
+	public boolean equals(final Object that) {
 		return EqualsBuilder.reflectionEquals(this, that);
 	}
 

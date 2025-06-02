@@ -15,9 +15,11 @@ public class FormParser {
 	private final Collection<String> allParticipantNames;
 	private final Collection<String> preferences;
 
-	public FormParser(Collection<String> allParticipantNames, List<String> preferences) {
+	private static final char SUB_FIELD_SEPERATOR = ',';
+
+	public FormParser(final Collection<String> allParticipantNames, final List<String> preferences) {
 		this.allParticipantNames = allParticipantNames;
-		this.preferences = preferences;
+		this.preferences = preferences.stream().map(s -> StringUtils.replace(s, ", ", ",")).collect(Collectors.toList());
 	}
 
 	public List<Participant> parse() {
@@ -29,21 +31,19 @@ public class FormParser {
 			final Participant participant = participants.computeIfAbsent(name, n -> new Participant(n));
 			final String friendField = fields[2];
 			if (friendField.length() > 0) {
-				final Collection<Participant> friends = Arrays.stream(StringUtils.split(friendField, ','))
-						.map(e -> participants.computeIfAbsent(e, n -> new Participant(n)))
-						.collect(Collectors.toList());
+				final Collection<Participant> friends = Arrays.stream(StringUtils.split(friendField, SUB_FIELD_SEPERATOR))
+						.map(e -> participants.computeIfAbsent(e, n -> new Participant(n))).collect(Collectors.toList());
 				participant.addFriends(friends);
 			}
 			final String enemiesField = fields[3];
 			if (enemiesField.length() > 0) {
-				final Collection<Participant> enemies = Arrays.stream(StringUtils.split(enemiesField, ','))
-						.map(e -> participants.computeIfAbsent(e, n -> new Participant(n)))
-						.collect(Collectors.toList());
+				final Collection<Participant> enemies = Arrays.stream(StringUtils.split(enemiesField, SUB_FIELD_SEPERATOR))
+						.map(e -> participants.computeIfAbsent(e, n -> new Participant(n))).collect(Collectors.toList());
 				participant.addEnemies(enemies);
 			}
 			final String topicField = fields[4];
 			if (topicField.length() > 0) {
-				final Collection<String> topics = Arrays.asList(StringUtils.split(topicField, ','));
+				final Collection<String> topics = Arrays.asList(StringUtils.split(topicField, SUB_FIELD_SEPERATOR));
 				participant.addPreferredTopics(topics);
 			}
 		}

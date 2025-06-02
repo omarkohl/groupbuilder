@@ -44,13 +44,12 @@ public class TestFormParser {
 		assertThat(participant.name()).isEqualTo(participantName);
 		assertThat(friend.name()).isEqualTo(friendName);
 
-		final double actualWeight = participant.weight(null, new HashSet<>(Arrays.asList(friend)),
-				Collections.emptySet(), 2);
+		final double actualWeight = participant.weight(null, new HashSet<>(Arrays.asList(friend)), Collections.emptySet(), 2);
 		assertThat(actualWeight).isGreaterThan(6);
 	}
 
 	@Test
-	public void parseMultipleFreinds() {
+	public void parseMultipleFriends() {
 		final String participantName = "Participant";
 		final String friendName = "Enemy";
 		final String friend2Name = "Enemy2";
@@ -68,11 +67,9 @@ public class TestFormParser {
 		assertThat(friend.name()).isEqualTo(friendName);
 		assertThat(friend2.name()).isEqualTo(friend2Name);
 
-		final double actualFriendWeight = participant.weight(null, new HashSet<>(Arrays.asList(friend)),
-				Collections.emptySet(), 2);
+		final double actualFriendWeight = participant.weight(null, new HashSet<>(Arrays.asList(friend)), Collections.emptySet(), 2);
 		assertThat(actualFriendWeight).isGreaterThanOrEqualTo(6);
-		final double actualFriend2Weight = participant.weight(null, new HashSet<>(Arrays.asList(friend2)),
-				Collections.emptySet(), 2);
+		final double actualFriend2Weight = participant.weight(null, new HashSet<>(Arrays.asList(friend2)), Collections.emptySet(), 2);
 		assertThat(actualFriend2Weight).isGreaterThanOrEqualTo(6);
 	}
 
@@ -92,8 +89,7 @@ public class TestFormParser {
 		assertThat(participant.name()).isEqualTo(participantName);
 		assertThat(enemy.name()).isEqualTo(enemyName);
 
-		final double actualWeight = participant.weight(null, new HashSet<>(Arrays.asList(enemy)),
-				Collections.emptySet(), 2);
+		final double actualWeight = participant.weight(null, new HashSet<>(Arrays.asList(enemy)), Collections.emptySet(), 2);
 		assertThat(actualWeight).isLessThanOrEqualTo(-1);
 	}
 
@@ -116,11 +112,9 @@ public class TestFormParser {
 		assertThat(enemy.name()).isEqualTo(enemyName);
 		assertThat(enemy2.name()).isEqualTo(enemy2Name);
 
-		final double actualEnemyWeight = participant.weight(null, new HashSet<>(Arrays.asList(enemy)),
-				Collections.emptySet(), 2);
+		final double actualEnemyWeight = participant.weight(null, new HashSet<>(Arrays.asList(enemy)), Collections.emptySet(), 2);
 		assertThat(actualEnemyWeight).isLessThanOrEqualTo(-1);
-		final double actualEnemy2Weight = participant.weight(null, new HashSet<>(Arrays.asList(enemy2)),
-				Collections.emptySet(), 2);
+		final double actualEnemy2Weight = participant.weight(null, new HashSet<>(Arrays.asList(enemy2)), Collections.emptySet(), 2);
 		assertThat(actualEnemy2Weight).isLessThanOrEqualTo(-1);
 	}
 
@@ -139,18 +133,15 @@ public class TestFormParser {
 
 		assertThat(participant.name()).isEqualTo(participantName);
 
-		final double nonMatchingTopicWeight = participant.weight("Non mathing topic", Collections.emptySet(),
-				Collections.emptySet(), 2);
+		final double nonMatchingTopicWeight = participant.weight("Non mathing topic", Collections.emptySet(), Collections.emptySet(), 2);
 		assertThat(nonMatchingTopicWeight).isLessThanOrEqualTo(1);
-		final double topic1Weight = participant.weight(topic1, Collections.emptySet(),
-				Collections.emptySet(), 2);
+		final double topic1Weight = participant.weight(topic1, Collections.emptySet(), Collections.emptySet(), 2);
 		assertThat(topic1Weight).isGreaterThanOrEqualTo(2);
-		final double topic2Weight = participant.weight(topic2, Collections.emptySet(),
-				Collections.emptySet(), 2);
+		final double topic2Weight = participant.weight(topic2, Collections.emptySet(), Collections.emptySet(), 2);
 		assertThat(topic2Weight).isGreaterThanOrEqualTo(2);
 	}
 
-	private Participant findParticipantByName(Collection<Participant> participants, String name) {
+	private Participant findParticipantByName(final Collection<Participant> participants, final String name) {
 		return participants.stream().filter(p -> name.equals(p.name())).findFirst().get();
 	}
 

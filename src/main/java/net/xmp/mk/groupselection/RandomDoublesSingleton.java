@@ -29,7 +29,7 @@ public class RandomDoublesSingleton {
 
 		private final Iterator<Double> numbersToReturn;
 
-		private ListBackedRandomDoubles(Iterable<Double> numbersToReturn) {
+		private ListBackedRandomDoubles(final Iterable<Double> numbersToReturn) {
 			this.numbersToReturn = numbersToReturn.iterator();
 		}
 
@@ -50,8 +50,12 @@ public class RandomDoublesSingleton {
 		INSTANCE = new ZeroRandomDoubles();
 	}
 
-	public static void returnElementsFromList(Iterable<Double> numbersToReturn) {
+	public static void returnElementsFromList(final Iterable<Double> numbersToReturn) {
 		INSTANCE = new ListBackedRandomDoubles(numbersToReturn);
+	}
+
+	public static void returnRandomNumbers() {
+		INSTANCE = new RandomBackedRandomDoubles();
 	}
 
 }

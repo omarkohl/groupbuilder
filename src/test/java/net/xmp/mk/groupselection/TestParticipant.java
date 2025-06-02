@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.HashSet;
 
 import org.assertj.core.data.Offset;
+import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -19,6 +20,11 @@ public class TestParticipant {
 	@Before
 	public void before() {
 		RandomDoublesSingleton.returnElementsFromList(Arrays.asList(WEIGHT1, WEIGHT2, WEIGHT3, .5, .5, .5, .5, .5));
+	}
+
+	@AfterClass
+	public static void afterClass() {
+		RandomDoublesSingleton.returnRandomNumbers();
 	}
 
 	@Test
@@ -34,8 +40,7 @@ public class TestParticipant {
 		final Participant participant = new Participant("Aa");
 		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
 
-		assertThat(participant.weight("", Collections.emptySet(), Collections.emptySet(), 3)).isCloseTo(WEIGHT1,
-				Offset.offset(1e-14));
+		assertThat(participant.weight("", Collections.emptySet(), Collections.emptySet(), 3)).isCloseTo(WEIGHT1, Offset.offset(1e-14));
 	}
 
 	@Test
@@ -44,8 +49,7 @@ public class TestParticipant {
 		final Participant participant = new Participant("Aa");
 		participant.addPreferredTopics(Arrays.asList(topic));
 
-		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 3)).isCloseTo(
-				WEIGHT1 + Participant.TOPIC_WEIGHT,
+		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 3)).isCloseTo(WEIGHT1 + Participant.TOPIC_WEIGHT,
 				Offset.offset(1e-14));
 	}
 
@@ -54,8 +58,7 @@ public class TestParticipant {
 		final String topic = "Some Topic";
 		final Participant participant = new Participant("Aa");
 
-		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 3)).isCloseTo(
-				WEIGHT1 + Participant.TOPIC_WEIGHT,
+		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 3)).isCloseTo(WEIGHT1 + Participant.TOPIC_WEIGHT,
 				Offset.offset(1e-14));
 	}
 
@@ -73,12 +76,10 @@ public class TestParticipant {
 	public void threeAdditionalTopicsReducedWeightByZeroPoint15() {
 		final String topic = "Some Topic";
 		final Participant participant = new Participant("Aa");
-		participant
-				.addPreferredTopics(Arrays.asList(topic, "adittional topic", "adittional topi2", "adittional topi3"));
+		participant.addPreferredTopics(Arrays.asList(topic, "adittional topic", "adittional topi2", "adittional topi3"));
 
-		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 3)).isCloseTo(
-				WEIGHT1 + Participant.TOPIC_WEIGHT - .15,
-				Offset.offset(1e-14));
+		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 3))
+				.isCloseTo(WEIGHT1 + Participant.TOPIC_WEIGHT - .15, Offset.offset(1e-14));
 	}
 
 	@Test
@@ -87,8 +88,7 @@ public class TestParticipant {
 		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
 		final Participant nonFriend = new Participant("Non Friend");
 
-		final double actual = participant.weight("", new HashSet<>(Arrays.asList(nonFriend)), Collections.emptySet(),
-				3);
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(nonFriend)), Collections.emptySet(), 3);
 		assertThat(actual).isCloseTo(WEIGHT1, Offset.offset(1e-14));
 	}
 
@@ -111,8 +111,7 @@ public class TestParticipant {
 		final Participant friend2 = new Participant("Friend2");
 		participant.addFriends(Arrays.asList(friend1, friend2));
 
-		final double actual = participant.weight("", new HashSet<>(Arrays.asList(friend1, friend2)),
-				Collections.emptySet(), 3);
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(friend1, friend2)), Collections.emptySet(), 3);
 		assertThat(actual).isCloseTo(WEIGHT1 + 2 * Participant.FRIEND_WEIGHT, Offset.offset(1e-14));
 	}
 
@@ -134,8 +133,7 @@ public class TestParticipant {
 		final Participant otherParicipant = new Participant("Friend");
 		participant.addFriends(Arrays.asList());
 
-		final double actual = participant.weight("", new HashSet<>(Arrays.asList(otherParicipant)),
-				Collections.emptySet(), 3);
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(otherParicipant)), Collections.emptySet(), 3);
 		assertThat(actual).isCloseTo(WEIGHT1, Offset.offset(1e-14));
 	}
 
@@ -146,8 +144,7 @@ public class TestParticipant {
 		final Participant groupMember = new Participant("Friend");
 		groupMember.addFriends(Arrays.asList(participant));
 
-		final double actual = participant.weight("", new HashSet<>(Arrays.asList(groupMember)), Collections.emptySet(),
-				3);
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(groupMember)), Collections.emptySet(), 3);
 		assertThat(actual).isCloseTo(WEIGHT1 + Participant.FRIEND_WEIGHT, Offset.offset(1e-14));
 	}
 
@@ -159,8 +156,7 @@ public class TestParticipant {
 		groupMember.addFriends(Arrays.asList(participant));
 		participant.addFriends(Arrays.asList(groupMember));
 
-		final double actual = participant.weight("", new HashSet<>(Arrays.asList(groupMember)), Collections.emptySet(),
-				3);
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(groupMember)), Collections.emptySet(), 3);
 		assertThat(actual).isCloseTo(WEIGHT1 + 2 * Participant.FRIEND_WEIGHT, Offset.offset(1e-14));
 	}
 
@@ -203,8 +199,7 @@ public class TestParticipant {
 		final Participant enemy2 = new Participant("Friend2");
 		participant.addEnemies(Arrays.asList(enemy1, enemy2));
 
-		final double actual = participant.weight("", new HashSet<>(Arrays.asList(enemy1, enemy2)),
-				Collections.emptySet(), 3);
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(enemy1, enemy2)), Collections.emptySet(), 3);
 		assertThat(actual).isCloseTo(WEIGHT1 + 2 * Participant.ENEMY_WEIGHT, Offset.offset(1e-14));
 	}
 
@@ -225,8 +220,7 @@ public class TestParticipant {
 		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
 		final Participant otherParicipant = new Participant("Friend");
 
-		final double actual = participant.weight("", new HashSet<>(Arrays.asList(otherParicipant)),
-				Collections.emptySet(), 3);
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(otherParicipant)), Collections.emptySet(), 3);
 		assertThat(actual).isCloseTo(WEIGHT1, Offset.offset(1e-14));
 	}
 
@@ -237,8 +231,7 @@ public class TestParticipant {
 		final Participant groupMember = new Participant("Friend");
 		groupMember.addFriends(Arrays.asList(participant));
 
-		final double actual = participant.weight("", new HashSet<>(Arrays.asList(groupMember)), Collections.emptySet(),
-				3);
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(groupMember)), Collections.emptySet(), 3);
 		assertThat(actual).isCloseTo(WEIGHT1 + Participant.FRIEND_WEIGHT, Offset.offset(1e-14));
 	}
 
@@ -250,8 +243,7 @@ public class TestParticipant {
 		groupMember.addFriends(Arrays.asList(participant));
 		participant.addFriends(Arrays.asList(groupMember));
 
-		final double actual = participant.weight("", new HashSet<>(Arrays.asList(groupMember)), Collections.emptySet(),
-				3);
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(groupMember)), Collections.emptySet(), 3);
 		assertThat(actual).isCloseTo(WEIGHT1 + 2 * Participant.FRIEND_WEIGHT, Offset.offset(1e-14));
 	}
 

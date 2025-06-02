@@ -1,0 +1,157 @@
+package net.xmp.mk.groupselection;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+
+import org.junit.Test;
+
+public class TestFormParser {
+
+	@Test
+	public void onlyParticipantsWithoutPreferences() {
+		final String nameA = "Aa";
+		final String nameB = "Bb";
+		final String nameC = "Cc";
+		final FormParser formParser = new FormParser(Arrays.asList(nameA, nameB, nameC), Collections.emptyList());
+
+		final Collection<Participant> actual = formParser.parse();
+
+		final Participant participantA = new Participant(nameA);
+		final Participant participantB = new Participant(nameA);
+		final Participant participantC = new Participant(nameA);
+
+		assertThat(actual).contains(participantA, participantB, participantC);
+	}
+
+	@Test
+	public void parseFriend() {
+		final String participantName = "Participant";
+		final String friendName = "Friend";
+
+		final String participantLine = "2025\t" + participantName + "\t" + friendName + "\t\t";
+		final FormParser formParser = new FormParser(Arrays.asList(friendName), Arrays.asList(participantLine));
+
+		final List<Participant> actual = formParser.parse();
+
+		final Participant participant = findParticipantByName(actual, participantName);
+		final Participant friend = findParticipantByName(actual, friendName);
+
+		assertThat(participant.name()).isEqualTo(participantName);
+		assertThat(friend.name()).isEqualTo(friendName);
+
+		final double actualWeight = participant.weight(null, new HashSet<>(Arrays.asList(friend)),
+				Collections.emptySet(), 2);
+		assertThat(actualWeight).isGreaterThan(6);
+	}
+
+	@Test
+	public void parseMultipleFreinds() {
+		final String participantName = "Participant";
+		final String friendName = "Enemy";
+		final String friend2Name = "Enemy2";
+
+		final String participantLine = "2025\t" + participantName + "\t" + friendName + "," + friend2Name + "\t\t";
+		final FormParser formParser = new FormParser(Arrays.asList(friendName), Arrays.asList(participantLine));
+
+		final List<Participant> actual = formParser.parse();
+
+		final Participant participant = findParticipantByName(actual, participantName);
+		final Participant friend = findParticipantByName(actual, friendName);
+		final Participant friend2 = findParticipantByName(actual, friend2Name);
+
+		assertThat(participant.name()).isEqualTo(participantName);
+		assertThat(friend.name()).isEqualTo(friendName);
+		assertThat(friend2.name()).isEqualTo(friend2Name);
+
+		final double actualFriendWeight = participant.weight(null, new HashSet<>(Arrays.asList(friend)),
+				Collections.emptySet(), 2);
+		assertThat(actualFriendWeight).isGreaterThanOrEqualTo(6);
+		final double actualFriend2Weight = participant.weight(null, new HashSet<>(Arrays.asList(friend2)),
+				Collections.emptySet(), 2);
+		assertThat(actualFriend2Weight).isGreaterThanOrEqualTo(6);
+	}
+
+	@Test
+	public void parseEnemy() {
+		final String participantName = "Participant";
+		final String enemyName = "Enemy";
+
+		final String participantLine = "2025\t" + participantName + "\t\t" + enemyName + "\t";
+		final FormParser formParser = new FormParser(Arrays.asList(enemyName), Arrays.asList(participantLine));
+
+		final List<Participant> actual = formParser.parse();
+
+		final Participant participant = actual.get(0);
+		final Participant enemy = actual.get(1);
+
+		assertThat(participant.name()).isEqualTo(participantName);
+		assertThat(enemy.name()).isEqualTo(enemyName);
+
+		final double actualWeight = participant.weight(null, new HashSet<>(Arrays.asList(enemy)),
+				Collections.emptySet(), 2);
+		assertThat(actualWeight).isLessThanOrEqualTo(-1);
+	}
+
+	@Test
+	public void parseMultipleEnemies() {
+		final String participantName = "Participant";
+		final String enemyName = "Enemy";
+		final String enemy2Name = "Enemy2";
+
+		final String participantLine = "2025\t" + participantName + "\t\t" + enemyName + "," + enemy2Name + "\t";
+		final FormParser formParser = new FormParser(Arrays.asList(enemyName), Arrays.asList(participantLine));
+
+		final List<Participant> actual = formParser.parse();
+
+		final Participant participant = findParticipantByName(actual, participantName);
+		final Participant enemy = findParticipantByName(actual, enemyName);
+		final Participant enemy2 = findParticipantByName(actual, enemy2Name);
+
+		assertThat(participant.name()).isEqualTo(participantName);
+		assertThat(enemy.name()).isEqualTo(enemyName);
+		assertThat(enemy2.name()).isEqualTo(enemy2Name);
+
+		final double actualEnemyWeight = participant.weight(null, new HashSet<>(Arrays.asList(enemy)),
+				Collections.emptySet(), 2);
+		assertThat(actualEnemyWeight).isLessThanOrEqualTo(-1);
+		final double actualEnemy2Weight = participant.weight(null, new HashSet<>(Arrays.asList(enemy2)),
+				Collections.emptySet(), 2);
+		assertThat(actualEnemy2Weight).isLessThanOrEqualTo(-1);
+	}
+
+	@Test
+	public void parseMultipleTopics() {
+		final String participantName = "Participant";
+		final String topic1 = "Topic 1";
+		final String topic2 = "Enemy2";
+
+		final String participantLine = "2025\t" + participantName + "\t\t\t" + topic1 + "," + topic2;
+		final FormParser formParser = new FormParser(Collections.emptyList(), Arrays.asList(participantLine));
+
+		final List<Participant> actual = formParser.parse();
+
+		final Participant participant = actual.get(0);
+
+		assertThat(participant.name()).isEqualTo(participantName);
+
+		final double nonMatchingTopicWeight = participant.weight("Non mathing topic", Collections.emptySet(),
+				Collections.emptySet(), 2);
+		assertThat(nonMatchingTopicWeight).isLessThanOrEqualTo(1);
+		final double topic1Weight = participant.weight(topic1, Collections.emptySet(),
+				Collections.emptySet(), 2);
+		assertThat(topic1Weight).isGreaterThanOrEqualTo(2);
+		final double topic2Weight = participant.weight(topic2, Collections.emptySet(),
+				Collections.emptySet(), 2);
+		assertThat(topic2Weight).isGreaterThanOrEqualTo(2);
+	}
+
+	private Participant findParticipantByName(Collection<Participant> participants, String name) {
+		return participants.stream().filter(p -> name.equals(p.name())).findFirst().get();
+	}
+
+}

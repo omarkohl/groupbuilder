@@ -1,0 +1,278 @@
+package net.xmp.mk.groupselection;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+
+import org.assertj.core.data.Offset;
+import org.junit.Before;
+import org.junit.Test;
+
+public class TestParticipant {
+
+	private static final double WEIGHT1 = .1;
+	private static final double WEIGHT2 = .2;
+	private static final double WEIGHT3 = .3;
+
+	@Before
+	public void before() {
+		RandomDoublesSingleton.returnElementsFromList(Arrays.asList(WEIGHT1, WEIGHT2, WEIGHT3, .5, .5, .5, .5, .5));
+	}
+
+	@Test
+	public void savesItsName() {
+		final String name = "Aa";
+		final Participant participant = new Participant(name);
+
+		assertThat(participant.name()).isEqualTo(name);
+	}
+
+	@Test
+	public void usesItsRandomWeight() {
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
+
+		assertThat(participant.weight("", Collections.emptySet(), Collections.emptySet(), 3)).isCloseTo(WEIGHT1,
+				Offset.offset(1e-14));
+	}
+
+	@Test
+	public void matchingTopicAdds5TwoWeight() {
+		final String topic = "Some Topic";
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList(topic));
+
+		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 3)).isCloseTo(
+				WEIGHT1 + Participant.TOPIC_WEIGHT,
+				Offset.offset(1e-14));
+	}
+
+	@Test
+	public void havingNoTopicIsAsGoodAsHavingAMatchingTopic() {
+		final String topic = "Some Topic";
+		final Participant participant = new Participant("Aa");
+
+		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 3)).isCloseTo(
+				WEIGHT1 + Participant.TOPIC_WEIGHT,
+				Offset.offset(1e-14));
+	}
+
+	@Test
+	public void additionalTopicReducedWeightByOneTenth() {
+		final String topic = "Some Topic";
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList(topic, "adittional topic"));
+
+		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 3))
+				.isCloseTo(WEIGHT1 + Participant.TOPIC_WEIGHT - .1, Offset.offset(1e-14));
+	}
+
+	@Test
+	public void threeAdditionalTopicsReducedWeightByZeroPoint15() {
+		final String topic = "Some Topic";
+		final Participant participant = new Participant("Aa");
+		participant
+				.addPreferredTopics(Arrays.asList(topic, "adittional topic", "adittional topi2", "adittional topi3"));
+
+		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 3)).isCloseTo(
+				WEIGHT1 + Participant.TOPIC_WEIGHT - .15,
+				Offset.offset(1e-14));
+	}
+
+	@Test
+	public void nonFriendGroupMemberDoNotAddWeight() {
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
+		final Participant nonFriend = new Participant("Non Friend");
+
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(nonFriend)), Collections.emptySet(),
+				3);
+		assertThat(actual).isCloseTo(WEIGHT1, Offset.offset(1e-14));
+	}
+
+	@Test
+	public void aFriendAdds2ToTheWeight() {
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
+		final Participant friend = new Participant("Friend");
+		participant.addFriends(Arrays.asList(friend));
+
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(friend)), Collections.emptySet(), 3);
+		assertThat(actual).isCloseTo(WEIGHT1 + Participant.FRIEND_WEIGHT, Offset.offset(1e-14));
+	}
+
+	@Test
+	public void twofriendAdd4ToTheWeight() {
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
+		final Participant friend1 = new Participant("Friend1");
+		final Participant friend2 = new Participant("Friend2");
+		participant.addFriends(Arrays.asList(friend1, friend2));
+
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(friend1, friend2)),
+				Collections.emptySet(), 3);
+		assertThat(actual).isCloseTo(WEIGHT1 + 2 * Participant.FRIEND_WEIGHT, Offset.offset(1e-14));
+	}
+
+	@Test
+	public void friendsNotInGroupDoNotAddWeight() {
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
+		final Participant friend = new Participant("Friend");
+		participant.addFriends(Arrays.asList(friend));
+
+		final double actual = participant.weight("", new HashSet<>(Collections.emptyList()), Collections.emptySet(), 3);
+		assertThat(actual).isCloseTo(WEIGHT1, Offset.offset(1e-14));
+	}
+
+	@Test
+	public void groupMembersNotBeingFriendsDoNotAddWeight() {
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
+		final Participant otherParicipant = new Participant("Friend");
+		participant.addFriends(Arrays.asList());
+
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(otherParicipant)),
+				Collections.emptySet(), 3);
+		assertThat(actual).isCloseTo(WEIGHT1, Offset.offset(1e-14));
+	}
+
+	@Test
+	public void groupMemberHasParticipantAsFriendAddsTwoToWeight() {
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
+		final Participant groupMember = new Participant("Friend");
+		groupMember.addFriends(Arrays.asList(participant));
+
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(groupMember)), Collections.emptySet(),
+				3);
+		assertThat(actual).isCloseTo(WEIGHT1 + Participant.FRIEND_WEIGHT, Offset.offset(1e-14));
+	}
+
+	@Test
+	public void mutualFriendshipCountsTwice() {
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
+		final Participant groupMember = new Participant("Friend");
+		groupMember.addFriends(Arrays.asList(participant));
+		participant.addFriends(Arrays.asList(groupMember));
+
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(groupMember)), Collections.emptySet(),
+				3);
+		assertThat(actual).isCloseTo(WEIGHT1 + 2 * Participant.FRIEND_WEIGHT, Offset.offset(1e-14));
+	}
+
+	@Test
+	public void unassignedFriendsLowerWeightABit() {
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
+		final Participant friend = new Participant("Friend");
+		final Participant unpaired1 = new Participant("Unpaired1");
+		final Participant unpaired2 = new Participant("Unpaired2");
+		final Participant unpaired3 = new Participant("Unpaired3");
+		final Participant unpaired4 = new Participant("Unpaired4");
+		final Participant unpaired5 = new Participant("Unpaired5");
+
+		participant.addFriends(Arrays.asList(friend));
+
+		final HashSet<Participant> unpairedParticipants = new HashSet<>(
+				Arrays.asList(friend, unpaired1, unpaired2, unpaired3, unpaired4, unpaired5));
+
+		final double actual = participant.weight("", Collections.emptySet(), unpairedParticipants, 3);
+		assertThat(actual).isCloseTo(WEIGHT1 - .2, Offset.offset(1e-14));
+	}
+
+	@Test
+	public void enemiesDeduct10OfWeight() {
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
+		final Participant enemy = new Participant("Enemy");
+		participant.addEnemies(Arrays.asList(enemy));
+
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(enemy)), Collections.emptySet(), 3);
+		assertThat(actual).isCloseTo(WEIGHT1 + Participant.ENEMY_WEIGHT, Offset.offset(1e-14));
+	}
+
+	@Test
+	public void twoEnemiesDeduct20FromTheWeight() {
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
+		final Participant enemy1 = new Participant("Friend1");
+		final Participant enemy2 = new Participant("Friend2");
+		participant.addEnemies(Arrays.asList(enemy1, enemy2));
+
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(enemy1, enemy2)),
+				Collections.emptySet(), 3);
+		assertThat(actual).isCloseTo(WEIGHT1 + 2 * Participant.ENEMY_WEIGHT, Offset.offset(1e-14));
+	}
+
+	@Test
+	public void enemiesNotInGroupDoNotDeductWeight() {
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
+		final Participant enemy = new Participant("Friend");
+		participant.addEnemies(Arrays.asList(enemy));
+
+		final double actual = participant.weight("", new HashSet<>(Collections.emptyList()), Collections.emptySet(), 3);
+		assertThat(actual).isCloseTo(WEIGHT1, Offset.offset(1e-14));
+	}
+
+	@Test
+	public void groupMembersNotBeingEnemiesDoNotDeductWeight() {
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
+		final Participant otherParicipant = new Participant("Friend");
+
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(otherParicipant)),
+				Collections.emptySet(), 3);
+		assertThat(actual).isCloseTo(WEIGHT1, Offset.offset(1e-14));
+	}
+
+	@Test
+	public void groupMemberHasParticipantAsEnemyDeductTenFromWeight() {
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
+		final Participant groupMember = new Participant("Friend");
+		groupMember.addFriends(Arrays.asList(participant));
+
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(groupMember)), Collections.emptySet(),
+				3);
+		assertThat(actual).isCloseTo(WEIGHT1 + Participant.FRIEND_WEIGHT, Offset.offset(1e-14));
+	}
+
+	@Test
+	public void mutualEnemiesCountTwice() {
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
+		final Participant groupMember = new Participant("Friend");
+		groupMember.addFriends(Arrays.asList(participant));
+		participant.addFriends(Arrays.asList(groupMember));
+
+		final double actual = participant.weight("", new HashSet<>(Arrays.asList(groupMember)), Collections.emptySet(),
+				3);
+		assertThat(actual).isCloseTo(WEIGHT1 + 2 * Participant.FRIEND_WEIGHT, Offset.offset(1e-14));
+	}
+
+	@Test
+	public void unassignedEnemyIncreasesWeightABit() {
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList("unrelated Topic"));
+		final Participant friend = new Participant("Enemy");
+		final Participant unpaired1 = new Participant("Unpaired1");
+		final Participant unpaired2 = new Participant("Unpaired2");
+		final Participant unpaired3 = new Participant("Unpaired3");
+		final Participant unpaired4 = new Participant("Unpaired4");
+		final Participant unpaired5 = new Participant("Unpaired5");
+
+		participant.addEnemies(Arrays.asList(friend));
+
+		final HashSet<Participant> unpairedParticipants = new HashSet<>(
+				Arrays.asList(friend, unpaired1, unpaired2, unpaired3, unpaired4, unpaired5));
+
+		final double actual = participant.weight("", Collections.emptySet(), unpairedParticipants, 3);
+		assertThat(actual).isCloseTo(WEIGHT1 + 1, Offset.offset(1e-14));
+	}
+
+}

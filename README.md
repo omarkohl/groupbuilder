@@ -15,8 +15,8 @@ Run:
 
 ```bash
 mvn clean package
-java -jar target/groupselection-0.0.1-SNAPSHOT.jar
+java -jar target/groupselection-0.0.1-SNAPSHOT.jar examples/people.tsv examples/responses.tsv
 
 # or:
-mvn exec:java
+mvn exec:java -Dexec.args="examples/people.tsv examples/responses.tsv"
 ```

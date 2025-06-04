@@ -11,4 +11,12 @@ Install dependencies (Ubuntu 22.04):
 sudo apt install -y openjdk-21-jdk maven
 ```
 
+Run:
 
+```bash
+mvn clean package
+java -jar target/groupselection-0.0.1-SNAPSHOT.jar
+
+# or:
+mvn exec:java
+```

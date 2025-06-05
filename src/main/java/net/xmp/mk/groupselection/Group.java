@@ -11,7 +11,7 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 public class Group {
 
 	private final Set<Participant> participants;
-	private final String topic;
+	final String topic;
 
 	public Group(final Collection<Participant> participants, final String topic) {
 		this.topic = topic;

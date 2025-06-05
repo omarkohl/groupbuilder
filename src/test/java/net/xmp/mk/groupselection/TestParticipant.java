@@ -14,7 +14,9 @@ import org.junit.Test;
 public class TestParticipant {
 
 	private static final double WEIGHT1 = .1;
+
 	private static final double WEIGHT2 = .2;
+
 	private static final double WEIGHT3 = .3;
 
 	@Before
@@ -267,4 +269,39 @@ public class TestParticipant {
 		assertThat(actual).isCloseTo(WEIGHT1 + 1, Offset.offset(1e-14));
 	}
 
+	@Test
+	public void removeTopicDoesNothingIfTopicDoesNotMatch() {
+		final String name = "Aa";
+		final String topic = "Topic";
+		final Participant participant = new Participant(name);
+		participant.addPreferredTopics(Arrays.asList(topic, "Unrelated Topic"));
+		final Group group = new Group(Arrays.asList(participant), "Other topic");
+		participant.removeTopicAndReinitializeRandomNumber(Arrays.asList(group));
+		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 2))
+				.isCloseTo(WEIGHT2 + Participant.TOPIC_WEIGHT - .1, Offset.offset(1e-14));
+	}
+
+	@Test
+	public void removeTopicDoesNothingIfParticipantWasNotInTheGroupOfThisTopic() {
+		final String name = "Aa";
+		final String topic = "Topic";
+		final Participant participant = new Participant(name);
+		participant.addPreferredTopics(Arrays.asList(topic, "Unrelated Topic"));
+		final Group participantGroup = new Group(Arrays.asList(participant), "Other topic");
+		final Group otherGroup = new Group(Collections.emptyList(), topic);
+		participant.removeTopicAndReinitializeRandomNumber(Arrays.asList(participantGroup, otherGroup));
+		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 2))
+				.isCloseTo(WEIGHT2 + Participant.TOPIC_WEIGHT - .1, Offset.offset(1e-14));
+	}
+
+	@Test
+	public void removeUsedTopic() {
+		final String name = "Aa";
+		final String topic = "Topic";
+		final Participant participant = new Participant(name);
+		participant.addPreferredTopics(Arrays.asList(topic, "Unrelated Topic"));
+		final Group group = new Group(Arrays.asList(participant), topic);
+		participant.removeTopicAndReinitializeRandomNumber(Arrays.asList(group));
+		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 2)).isCloseTo(WEIGHT2, Offset.offset(1e-14));
+	}
 }

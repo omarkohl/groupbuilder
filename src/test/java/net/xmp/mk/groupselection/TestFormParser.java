@@ -54,7 +54,7 @@ public class TestFormParser {
 		final String friendName = "Enemy";
 		final String friend2Name = "Enemy2";
 
-		final String participantLine = "2025\t" + participantName + "\t" + friendName + "," + friend2Name + "\t\t";
+		final String participantLine = "2025\t" + participantName + "\t" + friendName + ", " + friend2Name + "\t\t";
 		final FormParser formParser = new FormParser(Arrays.asList(friendName), Arrays.asList(participantLine));
 
 		final List<Participant> actual = formParser.parse();
@@ -99,7 +99,7 @@ public class TestFormParser {
 		final String enemyName = "Enemy";
 		final String enemy2Name = "Enemy2";
 
-		final String participantLine = "2025\t" + participantName + "\t\t" + enemyName + "," + enemy2Name + "\t";
+		final String participantLine = "2025\t" + participantName + "\t\t" + enemyName + ", " + enemy2Name + "\t";
 		final FormParser formParser = new FormParser(Arrays.asList(enemyName), Arrays.asList(participantLine));
 
 		final List<Participant> actual = formParser.parse();
@@ -124,7 +124,7 @@ public class TestFormParser {
 		final String topic1 = "Topic 1";
 		final String topic2 = "Enemy2";
 
-		final String participantLine = "2025\t" + participantName + "\t\t\t" + topic1 + "," + topic2;
+		final String participantLine = "2025\t" + participantName + "\t\t\t" + topic1 + ", " + topic2;
 		final FormParser formParser = new FormParser(Collections.emptyList(), Arrays.asList(participantLine));
 
 		final List<Participant> actual = formParser.parse();

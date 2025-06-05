@@ -78,11 +78,13 @@ public class Participant {
 		return result;
 	}
 
-	public void removeTopicAndReinitializeRandomNumber(final List<Group> lastGroups) {
+	public void removeTopicAndReinitializeRandomWeight(final List<Group> lastGroups) {
 		randomWeight = RandomDoublesSingleton.instance().next();
 		final String lastTopicOfParticipant = lastGroups.stream().filter(g -> g.participants().contains(this)).findFirst().map(g -> g.topic)
-				.get();
-		preferredTopics.remove(lastTopicOfParticipant);
+				.orElse(null);
+		if (lastTopicOfParticipant != null) {
+			preferredTopics.remove(lastTopicOfParticipant);
+		}
 	}
 
 	@Override

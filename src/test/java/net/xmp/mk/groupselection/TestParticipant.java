@@ -276,7 +276,7 @@ public class TestParticipant {
 		final Participant participant = new Participant(name);
 		participant.addPreferredTopics(Arrays.asList(topic, "Unrelated Topic"));
 		final Group group = new Group(Arrays.asList(participant), "Other topic");
-		participant.removeTopicAndReinitializeRandomNumber(Arrays.asList(group));
+		participant.removeTopicAndReinitializeRandomWeight(Arrays.asList(group));
 		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 2))
 				.isCloseTo(WEIGHT2 + Participant.TOPIC_WEIGHT - .1, Offset.offset(1e-14));
 	}
@@ -289,7 +289,7 @@ public class TestParticipant {
 		participant.addPreferredTopics(Arrays.asList(topic, "Unrelated Topic"));
 		final Group participantGroup = new Group(Arrays.asList(participant), "Other topic");
 		final Group otherGroup = new Group(Collections.emptyList(), topic);
-		participant.removeTopicAndReinitializeRandomNumber(Arrays.asList(participantGroup, otherGroup));
+		participant.removeTopicAndReinitializeRandomWeight(Arrays.asList(participantGroup, otherGroup));
 		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 2))
 				.isCloseTo(WEIGHT2 + Participant.TOPIC_WEIGHT - .1, Offset.offset(1e-14));
 	}
@@ -301,7 +301,7 @@ public class TestParticipant {
 		final Participant participant = new Participant(name);
 		participant.addPreferredTopics(Arrays.asList(topic, "Unrelated Topic"));
 		final Group group = new Group(Arrays.asList(participant), topic);
-		participant.removeTopicAndReinitializeRandomNumber(Arrays.asList(group));
+		participant.removeTopicAndReinitializeRandomWeight(Arrays.asList(group));
 		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 2)).isCloseTo(WEIGHT2, Offset.offset(1e-14));
 	}
 }

@@ -22,6 +22,10 @@ public class Group {
 		return participants;
 	}
 
+	public int mutualEnemiesCount() {
+		return participants.stream().mapToInt(p -> p.enemyCountInGroup(this)).reduce(0, Integer::sum);
+	}
+
 	public void print(final char groupId) {
 		final String participantsString = participants.stream().map(p -> p.name()).sorted().collect(Collectors.joining(", "));
 		final String topicString = topic == null ? "<No topic suggestion>" : topic;

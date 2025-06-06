@@ -81,11 +81,26 @@ public class Participant {
 	}
 
 	public void accountForGroupParticipation(final Group lastGroupOfParticipant) {
-		randomWeight = RandomDoublesSingleton.instance().next();
+		resetRandomNumber();
 		preferredTopics.remove(lastGroupOfParticipant.topic);
+		final Set<Participant> lastParticipants = groupMembersExcludingMyself(lastGroupOfParticipant);
+		alreadyPaired.addAll(lastParticipants);
+	}
+
+	private Set<Participant> groupMembersExcludingMyself(final Group lastGroupOfParticipant) {
 		final Set<Participant> lastParticipants = new HashSet<Participant>(lastGroupOfParticipant.participants());
 		lastParticipants.remove(this);
-		alreadyPaired.addAll(lastParticipants);
+		return lastParticipants;
+	}
+
+	public int enemyCountInGroup(final Group group) {
+		final Set<Participant> groupMembersExcludingMyself = groupMembersExcludingMyself(group);
+		groupMembersExcludingMyself.retainAll(enemies);
+		return groupMembersExcludingMyself.size();
+	}
+
+	public void resetRandomNumber() {
+		randomWeight = RandomDoublesSingleton.instance().next();
 	}
 
 	@Override

@@ -33,17 +33,33 @@ public class GroupSelection {
 		selector.addParticipants(participants);
 		String input;
 		do {
-			final List<Group> groups = selector.makeGroups();
-			char groupId = 'A';
-			for (final Group group : groups) {
-				group.print(groupId);
-				groupId++;
+			List<Group> groups = selector.makeGroups();
+			final int matchedEnemiesCount = groups.stream().mapToInt(g -> g.mutualEnemiesCount()).reduce(0, Integer::sum);
+			if (matchedEnemiesCount > 0) {
+				do {
+					System.out.println("\nNumber of matches in this selection which should be avoided: " + matchedEnemiesCount);
+					System.out.println("Do you want to match (a)gain or p(rint) anayay?");
+					input = console.readLine();
+					if ("a".equals(input)) {
+						selector.resetAllRandomNumbers();
+						groups = selector.makeGroups();
+					}
+				} while (matchedEnemiesCount > 0 && "a".equals(input));
 			}
+			printGroups(groups);
 			System.out.println("\nDo you want a (n)ext grouping or (q)uit?");
 			input = console.readLine();
 			removeUsedTopicsAndReinitializeRandomWeight(groups);
 		} while ("n".equals(input));
 
+	}
+
+	private void printGroups(final List<Group> groups) {
+		char groupId = 'A';
+		for (final Group group : groups) {
+			group.print(groupId);
+			groupId++;
+		}
 	}
 
 	private void removeUsedTopicsAndReinitializeRandomWeight(final List<Group> groups) {

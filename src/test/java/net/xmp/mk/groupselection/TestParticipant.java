@@ -294,8 +294,7 @@ public class TestParticipant {
 
 	@Test
 	public void aSecondPairingWithTheSamePersonRemoves5OfWeight() {
-		final String name = "Aa";
-		final Participant participant = new Participant(name);
+		final Participant participant = new Participant("Aa");
 		final Participant otherParticipant = new Participant("Bb");
 		participant.addPreferredTopics(Arrays.asList("Topic"));
 		final Group group = new Group(Arrays.asList(participant, otherParticipant), "Unrelated Topic");
@@ -304,4 +303,12 @@ public class TestParticipant {
 				.isCloseTo(WEIGHT3 + Participant.ALREADY_PAIRED_WEIGHT, Offset.offset(1e-14));
 	}
 
+	@Test
+	public void resetRandomNumber() {
+		final Participant participant = new Participant("Aa");
+		participant.addPreferredTopics(Arrays.asList("Topic"));
+		participant.resetRandomNumber();
+		assertThat(participant.weight("Another Topic", Collections.emptySet(), Collections.emptySet(), 2)).isCloseTo(WEIGHT2,
+				Offset.offset(1e-14));
+	}
 }

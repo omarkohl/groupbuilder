@@ -49,7 +49,7 @@ public class GroupSelection {
 	private void removeUsedTopicsAndReinitializeRandomWeight(final List<Group> groups) {
 		for (final Group group : groups) {
 			for (final Participant participant : group.participants()) {
-				participant.removeTopicAndReinitializeRandomWeight(groups);
+				participant.removeTopicAndReinitializeRandomWeight(group);
 			}
 		}
 	}

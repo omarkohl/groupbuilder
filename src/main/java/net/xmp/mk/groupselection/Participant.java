@@ -2,7 +2,6 @@ package net.xmp.mk.groupselection;
 
 import java.util.Collection;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -78,13 +77,9 @@ public class Participant {
 		return result;
 	}
 
-	public void removeTopicAndReinitializeRandomWeight(final List<Group> lastGroups) {
+	public void removeTopicAndReinitializeRandomWeight(final Group lastGroupOfParticipant) {
 		randomWeight = RandomDoublesSingleton.instance().next();
-		final String lastTopicOfParticipant = lastGroups.stream().filter(g -> g.participants().contains(this)).findFirst().map(g -> g.topic)
-				.orElse(null);
-		if (lastTopicOfParticipant != null) {
-			preferredTopics.remove(lastTopicOfParticipant);
-		}
+		preferredTopics.remove(lastGroupOfParticipant.topic);
 	}
 
 	@Override

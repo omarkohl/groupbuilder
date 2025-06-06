@@ -23,7 +23,7 @@ public class Group {
 	}
 
 	public void print(final char groupId) {
-		final String participantsString = participants.stream().map(p -> p.name()).collect(Collectors.joining(", "));
+		final String participantsString = participants.stream().map(p -> p.name()).sorted().collect(Collectors.joining(", "));
 		final String topicString = topic == null ? "<No topic suggestion>" : topic;
 		System.out.println("Group " + groupId + ": " + topicString + "\n\t" + participantsString);
 	}

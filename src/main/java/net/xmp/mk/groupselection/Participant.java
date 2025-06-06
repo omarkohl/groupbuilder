@@ -12,11 +12,13 @@ public class Participant {
 	static final double TOPIC_WEIGHT = 5;
 	static final double FRIEND_WEIGHT = 2;
 	static final double ENEMY_WEIGHT = -10;
+	static final double ALREADY_PAIRED_WEIGHT = -2;
 
 	private final String name;
 	private final Set<String> preferredTopics = new HashSet<>();
 	private final Set<Participant> friends = new HashSet<>();
 	private final Set<Participant> enemies = new HashSet<>();
+	private final Set<Participant> alreadyPaired = new HashSet<>();
 	double randomWeight;
 
 	public Participant(final String name) {
@@ -52,9 +54,10 @@ public class Participant {
 		}
 		final double friendsWeight = relationshipWeight(p -> p.friends, particpantsAlreadyInGroup, FRIEND_WEIGHT);
 		final double enemiesWeight = relationshipWeight(p -> p.enemies, particpantsAlreadyInGroup, ENEMY_WEIGHT);
+		final double alreadyPairedWeight = relationshipWeight(p -> p.alreadyPaired, particpantsAlreadyInGroup, ALREADY_PAIRED_WEIGHT);
 		final double unpairedFriendsWeight = unpairedRelationshipWeight(p -> p.friends, unpairedParticipants, FRIEND_WEIGHT, groupSize);
 		final double unpairedEnemiesWeight = unpairedRelationshipWeight(p -> p.enemies, unpairedParticipants, ENEMY_WEIGHT, groupSize);
-		return topicWeight + friendsWeight + enemiesWeight + unpairedFriendsWeight + unpairedEnemiesWeight + randomWeight;
+		return topicWeight + friendsWeight + enemiesWeight + alreadyPairedWeight + unpairedFriendsWeight + unpairedEnemiesWeight + randomWeight;
 	}
 
 	private double relationshipWeight(final Function<Participant, Set<Participant>> relationshipFunction,
@@ -77,9 +80,12 @@ public class Participant {
 		return result;
 	}
 
-	public void removeTopicAndReinitializeRandomWeight(final Group lastGroupOfParticipant) {
+	public void accountForGroupParticipation(final Group lastGroupOfParticipant) {
 		randomWeight = RandomDoublesSingleton.instance().next();
 		preferredTopics.remove(lastGroupOfParticipant.topic);
+		final Set<Participant> lastParticipants = new HashSet<Participant>(lastGroupOfParticipant.participants());
+		lastParticipants.remove(this);
+		alreadyPaired.addAll(lastParticipants);
 	}
 
 	@Override

@@ -276,7 +276,7 @@ public class TestParticipant {
 		final Participant participant = new Participant(name);
 		participant.addPreferredTopics(Arrays.asList(topic, "Unrelated Topic"));
 		final Group group = new Group(Arrays.asList(participant), "Other topic");
-		participant.removeTopicAndReinitializeRandomWeight(group);
+		participant.accountForGroupParticipation(group);
 		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 2))
 				.isCloseTo(WEIGHT2 + Participant.TOPIC_WEIGHT - .1, Offset.offset(1e-14));
 	}
@@ -288,7 +288,20 @@ public class TestParticipant {
 		final Participant participant = new Participant(name);
 		participant.addPreferredTopics(Arrays.asList(topic, "Unrelated Topic"));
 		final Group group = new Group(Arrays.asList(participant), topic);
-		participant.removeTopicAndReinitializeRandomWeight(group);
+		participant.accountForGroupParticipation(group);
 		assertThat(participant.weight(topic, Collections.emptySet(), Collections.emptySet(), 2)).isCloseTo(WEIGHT2, Offset.offset(1e-14));
 	}
+
+	@Test
+	public void aSecondPairingWithTheSamePersonRemoves5OfWeight() {
+		final String name = "Aa";
+		final Participant participant = new Participant(name);
+		final Participant otherParticipant = new Participant("Bb");
+		participant.addPreferredTopics(Arrays.asList("Topic"));
+		final Group group = new Group(Arrays.asList(participant, otherParticipant), "Unrelated Topic");
+		participant.accountForGroupParticipation(group);
+		assertThat(participant.weight("Another Topic", new HashSet<>(Arrays.asList(otherParticipant)), Collections.emptySet(), 2))
+				.isCloseTo(WEIGHT3 + Participant.ALREADY_PAIRED_WEIGHT, Offset.offset(1e-14));
+	}
+
 }

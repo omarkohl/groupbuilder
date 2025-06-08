@@ -3,6 +3,7 @@ package net.xmp.mk.groupselection;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -37,8 +38,12 @@ public class FormParser {
 			}
 			final String enemiesField = fields[3];
 			if (enemiesField.length() > 0) {
-				final Collection<Participant> enemies = Arrays.stream(StringUtils.splitByWholeSeparator(enemiesField, SUB_FIELD_SEPERATOR))
+				List<Participant> enemies = Arrays.stream(StringUtils.splitByWholeSeparator(enemiesField, SUB_FIELD_SEPERATOR))
 						.map(e -> participants.computeIfAbsent(e, n -> new Participant(n))).collect(Collectors.toList());
+				if (enemies.size() > 3) {
+					Collections.shuffle(enemies);
+					enemies = enemies.subList(0, 3);
+				}
 				participant.addEnemies(enemies);
 			}
 			final String topicField = fields[4];

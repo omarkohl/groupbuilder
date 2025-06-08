@@ -119,6 +119,33 @@ public class TestFormParser {
 	}
 
 	@Test
+	public void discardEnemiesAbove3Randomly() {
+		final String participantName = "Participant";
+		final String enemyName = "Enemy";
+		final String enemy2Name = "Enemy2";
+		final String enemy3Name = "Enemy3";
+		final String enemy4Name = "Enemy4";
+
+		final String participantLine = "2025\t" + participantName + "\t\t" + enemyName + ", " + enemy2Name + ", " + enemy3Name + ", " + enemy4Name
+				+ "\tSome Topic";
+		final FormParser formParser = new FormParser(Arrays.asList(enemyName), Arrays.asList(participantLine));
+
+		final List<Participant> actual = formParser.parse();
+
+		final Participant participant = findParticipantByName(actual, participantName);
+		final Participant enemy = findParticipantByName(actual, enemyName);
+		final Participant enemy2 = findParticipantByName(actual, enemy2Name);
+		final Participant enemy3 = findParticipantByName(actual, enemy3Name);
+		final Participant enemy4 = findParticipantByName(actual, enemy4Name);
+
+		final double actualEnemyWeight = participant.weight(null, new HashSet<>(Arrays.asList(enemy)), Collections.emptySet(), 2);
+		final double actualEnemy2Weight = participant.weight(null, new HashSet<>(Arrays.asList(enemy2)), Collections.emptySet(), 2);
+		final double actualEnemy3Weight = participant.weight(null, new HashSet<>(Arrays.asList(enemy3)), Collections.emptySet(), 2);
+		final double actualEnemy4Weight = participant.weight(null, new HashSet<>(Arrays.asList(enemy4)), Collections.emptySet(), 2);
+		assertThat(actualEnemyWeight + actualEnemy2Weight + actualEnemy3Weight + actualEnemy4Weight).isGreaterThan(3 * Participant.ENEMY_WEIGHT);
+	}
+
+	@Test
 	public void parseMultipleTopics() {
 		final String participantName = "Participant";
 		final String topic1 = "Topic 1";

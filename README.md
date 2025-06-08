@@ -20,3 +20,9 @@ java -jar target/groupselection-0.0.1-SNAPSHOT.jar examples/people.tsv examples/
 # or:
 mvn exec:java -Dexec.args="examples/people.tsv examples/responses.tsv"
 ```
+
+Tests:
+
+```bash
+mvn test
+```

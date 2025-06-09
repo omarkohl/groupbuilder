@@ -33,7 +33,9 @@ public class FormParser {
 			final String[] fields = StringUtils.splitPreserveAllTokens(preferenceLine, '\t');
 			final String name = fields[1];
 			if (!allNamesHavingPreferences.add(name)) {
-				throw new IllegalStateException("Participant with two preference entries detected: " + name);
+				participants.put(name, new Participant(name));
+				System.out.println("!!Attention, all preferences were deleted, since it has a duplicate entry: " + name);
+				continue;
 			}
 			final Participant participant = participants.computeIfAbsent(name, n -> new Participant(n));
 			final String friendField = fields[2];

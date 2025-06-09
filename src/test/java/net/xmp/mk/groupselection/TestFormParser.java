@@ -1,7 +1,6 @@
 package net.xmp.mk.groupselection;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -170,11 +169,16 @@ public class TestFormParser {
 	}
 
 	@Test
-	public void throwExceptionOnDuplicateName() {
+	public void doNotParseAnyPreferencesOnDuplicatePreferenceEntry() {
 		final String name = "SomeName";
-		final String participantLine = "2025\t" + name + "\t\t\t";
+		final String topic = "SomeTopic";
+		final String participantLine = "2025\t" + name + "\t\t\t" + topic;
 		final FormParser formParser = new FormParser(Collections.emptyList(), Arrays.asList(participantLine, participantLine));
-		assertThatThrownBy(() -> formParser.parse()).isInstanceOf(IllegalStateException.class).hasMessageContaining(name);
+		final List<Participant> actual = formParser.parse();
+
+		final Participant participant = actual.get(0);
+		// No topic parsed, thus we have the topic bonus on every topic.
+		assertThat(participant.weight("other Topic", Collections.emptySet(), Collections.emptySet(), 2)).isGreaterThan(1);
 	}
 
 	private Participant findParticipantByName(final Collection<Participant> participants, final String name) {

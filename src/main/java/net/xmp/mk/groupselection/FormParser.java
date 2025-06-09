@@ -4,8 +4,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -26,9 +28,13 @@ public class FormParser {
 	public List<Participant> parse() {
 		final Map<String, Participant> participants = allParticipantNames.stream().map(n -> new Participant(n))
 				.collect(Collectors.toMap(p -> p.name(), Function.identity()));
+		final Set<String> allNamesHavingPreferences = new HashSet<>();
 		for (final String preferenceLine : preferences) {
 			final String[] fields = StringUtils.splitPreserveAllTokens(preferenceLine, '\t');
 			final String name = fields[1];
+			if (!allNamesHavingPreferences.add(name)) {
+				throw new IllegalStateException("Participant with two preference entries detected: " + name);
+			}
 			final Participant participant = participants.computeIfAbsent(name, n -> new Participant(n));
 			final String friendField = fields[2];
 			if (friendField.length() > 0) {

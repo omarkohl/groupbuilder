@@ -1,6 +1,7 @@
 package net.xmp.mk.groupselection;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -166,6 +167,14 @@ public class TestFormParser {
 		assertThat(topic1Weight).isGreaterThanOrEqualTo(2);
 		final double topic2Weight = participant.weight(topic2, Collections.emptySet(), Collections.emptySet(), 2);
 		assertThat(topic2Weight).isGreaterThanOrEqualTo(2);
+	}
+
+	@Test
+	public void throwExceptionOnDuplicateName() {
+		final String name = "SomeName";
+		final String participantLine = "2025\t" + name + "\t\t\t";
+		final FormParser formParser = new FormParser(Collections.emptyList(), Arrays.asList(participantLine, participantLine));
+		assertThatThrownBy(() -> formParser.parse()).isInstanceOf(IllegalStateException.class).hasMessageContaining(name);
 	}
 
 	private Participant findParticipantByName(final Collection<Participant> participants, final String name) {

@@ -21,9 +21,9 @@ public class TestFormParser {
 
 		final Collection<Participant> actual = formParser.parse();
 
-		final Participant participantA = new Participant(nameA);
-		final Participant participantB = new Participant(nameA);
-		final Participant participantC = new Participant(nameA);
+		final Participant participantA = new Participant(nameA, Participant.Language.BOTH);
+		final Participant participantB = new Participant(nameA, Participant.Language.BOTH);
+		final Participant participantC = new Participant(nameA, Participant.Language.BOTH);
 
 		assertThat(actual).contains(participantA, participantB, participantC);
 	}

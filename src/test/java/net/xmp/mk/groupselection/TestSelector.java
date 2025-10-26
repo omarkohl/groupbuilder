@@ -25,14 +25,14 @@ public class TestSelector {
 	@Before
 	public void before() {
 		RandomDoublesSingleton.returnElementsFromList(Arrays.asList(.0, .1, .2, .3, .4, .5, .6, .7, .8, .85, .9, .91, .92));
-		participantA = new Participant("participantA");
-		participantB = new Participant("participantB");
-		participantC = new Participant("participantC");
-		participantD = new Participant("participantD");
-		participantE = new Participant("participantE");
-		participantF = new Participant("participantF");
-		participantG = new Participant("participantG");
-		participantH = new Participant("participantH");
+		participantA = new Participant("participantA", Participant.Language.BOTH);
+		participantB = new Participant("participantB", Participant.Language.BOTH);
+		participantC = new Participant("participantC", Participant.Language.BOTH);
+		participantD = new Participant("participantD", Participant.Language.BOTH);
+		participantE = new Participant("participantE", Participant.Language.BOTH);
+		participantF = new Participant("participantF", Participant.Language.BOTH);
+		participantG = new Participant("participantG", Participant.Language.BOTH);
+		participantH = new Participant("participantH", Participant.Language.BOTH);
 		participantA.addPreferredTopics(Arrays.asList("Topic 1"));
 		participantB.addPreferredTopics(Arrays.asList("Topic 1", "Topic 2"));
 		participantC.addPreferredTopics(Arrays.asList("Topic 2"));
@@ -98,11 +98,11 @@ public class TestSelector {
 
 	@Test
 	public void noTopicIsChosenWhenThereAreNoParticipantsWithTopicLeft() {
-		final Participant noTopicParticipant1 = new Participant("NoTopic1");
-		final Participant noTopicParticipant2 = new Participant("NoTopic2");
-		final Participant noTopicParticipant3 = new Participant("NoTopic3");
+		final Participant noTopicParticipant1 = new Participant("NoTopic1", Participant.Language.BOTH);
+		final Participant noTopicParticipant2 = new Participant("NoTopic2", Participant.Language.BOTH);
+		final Participant noTopicParticipant3 = new Participant("NoTopic3", Participant.Language.BOTH);
 		final String topic = "Topic 1";
-		final Participant topicParticipant = new Participant("Topic");
+		final Participant topicParticipant = new Participant("Topic", Participant.Language.BOTH);
 		topicParticipant.addPreferredTopics(Arrays.asList(topic));
 		selector.addParticipant(topicParticipant);
 		selector.addParticipant(noTopicParticipant1);

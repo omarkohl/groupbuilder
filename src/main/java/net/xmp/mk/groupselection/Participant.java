@@ -9,20 +9,25 @@ import org.apache.commons.collections4.set.UnmodifiableSet;
 
 public class Participant {
 
+	public static enum Language {GERMAN, ENGLISH, BOTH}
+	
 	static final double TOPIC_WEIGHT = 5;
 	static final double FRIEND_WEIGHT = 2;
 	static final double ENEMY_WEIGHT = -10;
+	static final double LANGUAGE_MISMATCH_WEIGHT = -8;
 	static final double ALREADY_PAIRED_WEIGHT = -2;
 
 	private final String name;
+	private final Language language;
 	private final Set<String> preferredTopics = new HashSet<>();
 	private final Set<Participant> friends = new HashSet<>();
 	private final Set<Participant> enemies = new HashSet<>();
 	private final Set<Participant> alreadyPaired = new HashSet<>();
-	double randomWeight;
+	private double randomWeight;
 
-	public Participant(final String name) {
+	public Participant(final String name, Language language) {
 		this.name = name;
+		this.language = language;
 		randomWeight = RandomDoublesSingleton.instance().next();
 	}
 
@@ -57,7 +62,22 @@ public class Participant {
 		final double alreadyPairedWeight = relationshipWeight(p -> p.alreadyPaired, particpantsAlreadyInGroup, ALREADY_PAIRED_WEIGHT);
 		final double unpairedFriendsWeight = unpairedRelationshipWeight(p -> p.friends, unpairedParticipants, FRIEND_WEIGHT, groupSize);
 		final double unpairedEnemiesWeight = unpairedRelationshipWeight(p -> p.enemies, unpairedParticipants, ENEMY_WEIGHT, groupSize);
-		return topicWeight + friendsWeight + enemiesWeight + alreadyPairedWeight + unpairedFriendsWeight + unpairedEnemiesWeight + randomWeight;
+		final double languageWeight = languageWeight(particpantsAlreadyInGroup);
+		return topicWeight + friendsWeight + enemiesWeight + alreadyPairedWeight + unpairedFriendsWeight + unpairedEnemiesWeight + languageWeight + randomWeight;
+	}
+
+	private double languageWeight(Set<Participant> particpantsAlreadyInGroup) {
+		boolean englishInGroup = particpantsAlreadyInGroup.stream().anyMatch(p -> p.language == Language.ENGLISH);
+		boolean germanInGroup = particpantsAlreadyInGroup.stream().anyMatch(p -> p.language == Language.GERMAN);
+		if (language == Language.BOTH) {
+			if (englishInGroup || germanInGroup) return LANGUAGE_MISMATCH_WEIGHT/15;
+			else return 0;
+		}
+		if (englishInGroup && language == Language.GERMAN || germanInGroup && language == Language.ENGLISH)
+			return LANGUAGE_MISMATCH_WEIGHT;
+				
+		
+		return LANGUAGE_MISMATCH_WEIGHT/15;
 	}
 
 	private double relationshipWeight(final Function<Participant, Set<Participant>> relationshipFunction,

@@ -26,28 +26,28 @@ public class FormParser {
 	}
 
 	public List<Participant> parse() {
-		final Map<String, Participant> participants = allParticipantNames.stream().map(n -> new Participant(n))
+		final Map<String, Participant> participants = allParticipantNames.stream().map(n -> new Participant(n, Participant.Language.BOTH))
 				.collect(Collectors.toMap(p -> p.name(), Function.identity()));
 		final Set<String> allNamesHavingPreferences = new HashSet<>();
 		for (final String preferenceLine : preferences) {
 			final String[] fields = StringUtils.splitPreserveAllTokens(preferenceLine, '\t');
 			final String name = fields[1];
 			if (!allNamesHavingPreferences.add(name)) {
-				participants.put(name, new Participant(name));
+				participants.put(name, new Participant(name, Participant.Language.BOTH));
 				System.out.println("!!Attention, all preferences were deleted, since it has a duplicate entry: " + name);
 				continue;
 			}
-			final Participant participant = participants.computeIfAbsent(name, n -> new Participant(n));
+			final Participant participant = participants.computeIfAbsent(name, n -> new Participant(n, Participant.Language.BOTH));
 			final String friendField = fields[2];
 			if (friendField.length() > 0) {
 				final Collection<Participant> friends = Arrays.stream(StringUtils.splitByWholeSeparator(friendField, SUB_FIELD_SEPARATOR))
-						.map(e -> participants.computeIfAbsent(e, n -> new Participant(n))).collect(Collectors.toList());
+						.map(e -> participants.computeIfAbsent(e, n -> new Participant(n, Participant.Language.BOTH))).collect(Collectors.toList());
 				participant.addFriends(friends);
 			}
 			final String enemiesField = fields[3];
 			if (enemiesField.length() > 0) {
 				List<Participant> enemies = Arrays.stream(StringUtils.splitByWholeSeparator(enemiesField, SUB_FIELD_SEPARATOR))
-						.map(e -> participants.computeIfAbsent(e, n -> new Participant(n))).collect(Collectors.toList());
+						.map(e -> participants.computeIfAbsent(e, n -> new Participant(n, Participant.Language.BOTH))).collect(Collectors.toList());
 				if (enemies.size() > 3) {
 					Collections.shuffle(enemies);
 					enemies = enemies.subList(0, 3);

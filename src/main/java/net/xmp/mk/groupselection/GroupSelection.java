@@ -2,33 +2,27 @@ package net.xmp.mk.groupselection;
 
 import java.io.Console;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.util.Collection;
 import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 public class GroupSelection {
 
-	private final Path names;
-	private final Path preferences;
 	private final Console console = System.console();
 	private static final int MAX_GROUP_SIZE = 6;
+	private String apiKey;
 
-	public GroupSelection(final String names, final String preferences) {
-		this.names = Paths.get(names);
-		this.preferences = Paths.get(preferences);
+	public GroupSelection(final String apiKey) {
+		this.apiKey = apiKey;
 	}
 
 	public static void main(final String[] args) throws IOException {
-		final GroupSelection formFileReader = new GroupSelection(args[0], args[1]);
+		final GroupSelection formFileReader = new GroupSelection(args[0]);
 		formFileReader.read();
 	}
 
 	public void read() throws IOException {
-		final FormParser formParser = new FormParser(readLinesSkippingHeader(names), readLinesSkippingHeader(preferences));
-		final List<Participant> participants = formParser.parse();
+		final FormParser formParser = new FormParser(apiKey);
+		final Collection<Participant> participants = formParser.parse();
 		final Selector selector = new Selector(MAX_GROUP_SIZE);
 		selector.addParticipants(participants);
 		String input;
@@ -67,12 +61,6 @@ public class GroupSelection {
 			for (final Participant participant : group.participants()) {
 				participant.accountForGroupParticipation(group);
 			}
-		}
-	}
-
-	private List<String> readLinesSkippingHeader(final Path path) throws IOException {
-		try (Stream<String> lines = Files.lines(path)) {
-			return lines.skip(1).collect(Collectors.toList());
 		}
 	}
 

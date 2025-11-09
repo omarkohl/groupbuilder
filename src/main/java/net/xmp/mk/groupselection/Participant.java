@@ -1,7 +1,10 @@
 package net.xmp.mk.groupselection;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -9,8 +12,10 @@ import org.apache.commons.collections4.set.UnmodifiableSet;
 
 public class Participant {
 
-	public static enum Language {GERMAN, ENGLISH, BOTH}
-	
+	public static enum Language {
+		GERMAN, ENGLISH, BOTH
+	}
+
 	static final double TOPIC_WEIGHT = 5;
 	static final double FRIEND_WEIGHT = 2;
 	static final double ENEMY_WEIGHT = -10;
@@ -18,17 +23,21 @@ public class Participant {
 	static final double ALREADY_PAIRED_WEIGHT = -2;
 
 	private final String name;
-	private final Language language;
+	private Language language;
 	private final Set<String> preferredTopics = new HashSet<>();
 	private final Set<Participant> friends = new HashSet<>();
 	private final Set<Participant> enemies = new HashSet<>();
 	private final Set<Participant> alreadyPaired = new HashSet<>();
 	private double randomWeight;
 
-	public Participant(final String name, Language language) {
+	public Participant(final String name) {
 		this.name = name;
-		this.language = language;
 		randomWeight = RandomDoublesSingleton.instance().next();
+		language = Language.BOTH;
+	}
+
+	public void setLanguage(Language language) {
+		this.language = language;
 	}
 
 	public void addFriends(final Collection<Participant> newFriends) {
@@ -36,11 +45,19 @@ public class Participant {
 	}
 
 	public void addEnemies(final Collection<Participant> newEnemies) {
-		enemies.addAll(newEnemies);
+		if (enemies.size() + newEnemies.size() > 3) {
+			List<Participant> enemiesToAdd = new ArrayList<>(newEnemies);
+			Collections.shuffle(enemiesToAdd);
+			enemiesToAdd = enemiesToAdd.subList(0, 3 - enemies.size());
+			enemies.addAll(enemiesToAdd);
+		} else {
+			enemies.addAll(newEnemies);
+		}
 	}
 
 	public void addPreferredTopics(final Collection<String> newPreferredTopics) {
-		preferredTopics.addAll(newPreferredTopics);
+		if (newPreferredTopics != null)
+			preferredTopics.addAll(newPreferredTopics);
 	}
 
 	public String name() {
@@ -51,41 +68,46 @@ public class Participant {
 		return UnmodifiableSet.unmodifiableSet(preferredTopics);
 	}
 
-	public double weight(final String topic, final Set<Participant> particpantsAlreadyInGroup, final Set<Participant> unpairedParticipants,
-			final int groupSize) {
+	public double weight(final String topic, final Set<Participant> particpantsAlreadyInGroup,
+			final Set<Participant> unpairedParticipants, final int groupSize) {
 		double topicWeight = preferredTopics.isEmpty() || preferredTopics.contains(topic) ? TOPIC_WEIGHT : 0;
 		if (preferredTopics.size() > 1) {
 			topicWeight -= .2 * (1 - 1. / preferredTopics.size());
 		}
 		final double friendsWeight = relationshipWeight(p -> p.friends, particpantsAlreadyInGroup, FRIEND_WEIGHT);
 		final double enemiesWeight = relationshipWeight(p -> p.enemies, particpantsAlreadyInGroup, ENEMY_WEIGHT);
-		final double alreadyPairedWeight = relationshipWeight(p -> p.alreadyPaired, particpantsAlreadyInGroup, ALREADY_PAIRED_WEIGHT);
-		final double unpairedFriendsWeight = unpairedRelationshipWeight(p -> p.friends, unpairedParticipants, FRIEND_WEIGHT, groupSize);
-		final double unpairedEnemiesWeight = unpairedRelationshipWeight(p -> p.enemies, unpairedParticipants, ENEMY_WEIGHT, groupSize);
+		final double alreadyPairedWeight = relationshipWeight(p -> p.alreadyPaired, particpantsAlreadyInGroup,
+				ALREADY_PAIRED_WEIGHT);
+		final double unpairedFriendsWeight = unpairedRelationshipWeight(p -> p.friends, unpairedParticipants,
+				FRIEND_WEIGHT, groupSize);
+		final double unpairedEnemiesWeight = unpairedRelationshipWeight(p -> p.enemies, unpairedParticipants,
+				ENEMY_WEIGHT, groupSize);
 		final double languageWeight = languageWeight(particpantsAlreadyInGroup);
-		return topicWeight + friendsWeight + enemiesWeight + alreadyPairedWeight + unpairedFriendsWeight + unpairedEnemiesWeight + languageWeight + randomWeight;
+		return topicWeight + friendsWeight + enemiesWeight + alreadyPairedWeight + unpairedFriendsWeight
+				+ unpairedEnemiesWeight + languageWeight + randomWeight;
 	}
 
 	private double languageWeight(Set<Participant> particpantsAlreadyInGroup) {
 		boolean englishInGroup = particpantsAlreadyInGroup.stream().anyMatch(p -> p.language == Language.ENGLISH);
 		boolean germanInGroup = particpantsAlreadyInGroup.stream().anyMatch(p -> p.language == Language.GERMAN);
 		if (language == Language.BOTH) {
-			if (englishInGroup || germanInGroup) return LANGUAGE_MISMATCH_WEIGHT/15;
-			else return 0;
+			if (englishInGroup || germanInGroup)
+				return LANGUAGE_MISMATCH_WEIGHT / 15;
+			else
+				return 0;
 		}
 		if (englishInGroup && language == Language.GERMAN || germanInGroup && language == Language.ENGLISH)
 			return LANGUAGE_MISMATCH_WEIGHT;
-				
-		
-		return LANGUAGE_MISMATCH_WEIGHT/15;
+
+		return LANGUAGE_MISMATCH_WEIGHT / 15;
 	}
 
 	private double relationshipWeight(final Function<Participant, Set<Participant>> relationshipFunction,
 			final Set<Participant> particpantsAlreadyInGroup, final double singleWeight) {
 		final HashSet<Participant> relationshipAlreadyInGroup = new HashSet<>(relationshipFunction.apply(this));
 		relationshipAlreadyInGroup.retainAll(particpantsAlreadyInGroup);
-		final long participantsHavingMeAsRelation = particpantsAlreadyInGroup.stream().filter(p -> relationshipFunction.apply(p).contains(this))
-				.count();
+		final long participantsHavingMeAsRelation = particpantsAlreadyInGroup.stream()
+				.filter(p -> relationshipFunction.apply(p).contains(this)).count();
 		return (relationshipAlreadyInGroup.size() + participantsHavingMeAsRelation) * singleWeight;
 	}
 

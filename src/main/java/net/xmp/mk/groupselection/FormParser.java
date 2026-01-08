@@ -83,7 +83,7 @@ public class FormParser {
 			}
 
 			final JsonMapper participantMapper = JsonMapper.builder().build();
-			get.setURI(URI.create("https://api.tally.so/forms/nPaZy5"));
+			get.setURI(URI.create("https://tally.so/r/rjaGPo"));
 			httpResponse = httpClient.execute(get);
 			final String participantResult = EntityUtils.toString(httpResponse.getEntity());
 			// final String participantResult =

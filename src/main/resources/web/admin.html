@@ -313,23 +313,6 @@
 				}
 			}
 
-			function settingsBody(overrides = {}) {
-				return {
-					title: state.title,
-					description: state.description,
-					topics: state.topics,
-					locations: state.locations,
-					maxGroupSize: state.maxGroupSize,
-					maxEnemies: state.maxEnemies,
-					selfRegistration: state.selfRegistration,
-					phase: state.phase,
-					resultsPublished: state.resultsPublished,
-					baseUrl: state.baseUrl,
-					joinCode: state.joinCode,
-					...overrides,
-				};
-			}
-
 			// ---------- Rendering ----------
 
 			function render() {
@@ -612,9 +595,10 @@
 				e.preventDefault();
 				if (
 					await act(
-						'PUT',
+						'PATCH',
 						'/api/admin/settings',
-						settingsBody({
+						// Only the fields of this form. The switches change the phase and the visible groups.
+						{
 							title: $('title').value,
 							description: $('description').value,
 							topics: $('topics').value.split('\n'),
@@ -624,7 +608,7 @@
 							selfRegistration: $('selfRegistration').checked,
 							baseUrl: $('baseUrl').value,
 							joinCode: $('joinCode').value,
-						}),
+						},
 						t('Settings saved'),
 					)
 				)
@@ -633,9 +617,9 @@
 
 			$('open').addEventListener('change', e =>
 				act(
-					'PUT',
+					'PATCH',
 					'/api/admin/settings',
-					settingsBody({phase: e.target.checked ? 'OPEN' : 'CLOSED'}),
+					{phase: e.target.checked ? 'OPEN' : 'CLOSED'},
 					e.target.checked ? t('The form is open') : t('The form is closed'),
 				),
 			);
@@ -653,9 +637,9 @@
 					}
 				}
 				act(
-					'PUT',
+					'PATCH',
 					'/api/admin/settings',
-					settingsBody({resultsPublished: e.target.checked}),
+					{resultsPublished: e.target.checked},
 					e.target.checked ? t('Participants can see the groups') : t('The groups are hidden'),
 				);
 			});

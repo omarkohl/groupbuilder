@@ -27,6 +27,10 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
 import io.javalin.Javalin;
 import io.javalin.config.RoutesConfig;
 import io.javalin.http.Context;
@@ -86,6 +90,8 @@ public final class WebApp {
 
 	public record TimerRequest(int round, int minutes) {
 	}
+
+	private static final ObjectMapper JSON = new ObjectMapper();
 
 	private WebApp() {
 	}
@@ -214,6 +220,24 @@ public final class WebApp {
 		app.put("/api/admin/settings", ctx -> {
 			final Settings settings = ctx.bodyAsClass(Settings.class);
 			ctx.json(store.update(event -> applySettings(event, settings)));
+		});
+		// Changes only the settings in the body. The others stay as they are now on the server: the admin page can
+		// be some seconds old, or another admin changed them.
+		app.patch("/api/admin/settings", ctx -> {
+			final JsonNode changes = ctx.bodyAsClass(JsonNode.class);
+			if (!changes.isObject()) {
+				throw new IllegalArgumentException("Expected an object with the settings to change");
+			}
+			ctx.json(store.update(event -> {
+				final ObjectNode merged = JSON.valueToTree(settingsOf(event));
+				changes.properties().forEach(change -> {
+					if (!merged.has(change.getKey())) {
+						throw new IllegalArgumentException("Unknown setting: " + change.getKey());
+					}
+					merged.set(change.getKey(), change.getValue());
+				});
+				return applySettings(event, JSON.convertValue(merged, Settings.class));
+			}));
 		});
 		app.post("/api/admin/participants", ctx -> {
 			final NamesRequest request = ctx.bodyAsClass(NamesRequest.class);
@@ -602,6 +626,12 @@ public final class WebApp {
 			}
 		}
 		return new ArrayList<>(result);
+	}
+
+	private static Settings settingsOf(final EventData event) {
+		return new Settings(event.title, event.description, event.topics, event.locations, event.maxGroupSize,
+				event.maxEnemies, event.selfRegistration, event.phase, event.resultsPublished, event.baseUrl,
+				event.joinCode);
 	}
 
 	private static EventData applySettings(final EventData event, final Settings settings) {

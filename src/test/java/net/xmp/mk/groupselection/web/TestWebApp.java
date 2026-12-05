@@ -301,6 +301,25 @@ public class TestWebApp {
 	}
 
 	@Test
+	public void patchChangesOnlyTheGivenSettings() throws Exception {
+		settings(Map.of("title", "Book Club", "maxGroupSize", 4, "joinCode", "owl"));
+
+		// For example, another admin page closes the form. It must not undo the other settings.
+		JsonNode state = admin("PATCH", "/api/admin/settings", Map.of("phase", "CLOSED")).json();
+		assertThat(state.get("phase").asText()).isEqualTo("CLOSED");
+		assertThat(state.get("title").asText()).isEqualTo("Book Club");
+		assertThat(state.get("maxGroupSize").asInt()).isEqualTo(4);
+		assertThat(state.get("joinCode").asText()).isEqualTo("owl");
+
+		state = admin("PATCH", "/api/admin/settings", Map.of("title", "Reading Club")).json();
+		assertThat(state.get("phase").asText()).as("not sent, stays").isEqualTo("CLOSED");
+
+		assertThat(admin("PATCH", "/api/admin/settings", Map.of("maxGroupSize", 1)).code()).isEqualTo(400);
+		assertThat(admin("PATCH", "/api/admin/settings", Map.of("colour", "red")).code()).isEqualTo(400);
+		assertThat(admin("GET", "/api/admin/state", null).json().get("maxGroupSize").asInt()).isEqualTo(4);
+	}
+
+	@Test
 	public void backupCanBeRestored() throws Exception {
 		final String token = register("Ann");
 		final Res backup = admin("GET", "/api/admin/backup", null);

@@ -1,0 +1,10 @@
+target/
+data/
+.jj/
+node_modules/
+package-lock.json
+e2e/test-results/
+e2e/playwright-report/
+*.md
+# Must stay valid JSON for the server (Messages.java); Prettier would use single quotes.
+src/main/resources/web/de.js

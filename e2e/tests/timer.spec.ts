@@ -1,7 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { Admin, adminPage, join } from './helpers';
 
-test('the admin runs a round timer that participants and the projector show', async ({ browser, page, request }, testInfo) => {
+test('the admin runs a round timer that participants and the projector show', async ({
+  browser,
+  page,
+  request,
+}, testInfo) => {
   const admin = new Admin(request);
   await admin.reset({ maxGroupSize: 2 });
   const token = await join(request, 'Ann');

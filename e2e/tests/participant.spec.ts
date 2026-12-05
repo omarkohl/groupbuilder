@@ -159,7 +159,12 @@ test.describe('participant', () => {
     await page.goto(`/?token=${token}`);
     await expect(page.getByText('Your group', { exact: true })).toBeHidden();
 
-    await admin.settings({ maxGroupSize: 3, phase: 'CLOSED', resultsPublished: true, locations: ['Kitchen', 'Garden'] });
+    await admin.settings({
+      maxGroupSize: 3,
+      phase: 'CLOSED',
+      resultsPublished: true,
+      locations: ['Kitchen', 'Garden'],
+    });
     await page.reload();
     await expect(page.getByText('Your group', { exact: true })).toBeVisible();
     await expect(page.locator('.mygroup .where')).toHaveText(/Go to (Kitchen|Garden)/);

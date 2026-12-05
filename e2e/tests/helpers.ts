@@ -82,7 +82,9 @@ export function newContext(browser: Browser, testInfo: TestInfo, extra: object =
 }
 
 export async function adminPage(browser: Browser, testInfo: TestInfo): Promise<Page> {
-  const context = await newContext(browser, testInfo, { httpCredentials: { username: 'admin', password: ADMIN_PASSWORD } });
+  const context = await newContext(browser, testInfo, {
+    httpCredentials: { username: 'admin', password: ADMIN_PASSWORD },
+  });
   return context.newPage();
 }
 

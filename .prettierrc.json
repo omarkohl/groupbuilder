@@ -1,0 +1,11 @@
+{
+  "useTabs": true,
+  "printWidth": 120,
+  "singleQuote": true,
+  "bracketSpacing": false,
+  "arrowParens": "avoid",
+  "overrides": [
+    {"files": ["*.json", "*.yml", "*.yaml"], "options": {"useTabs": false}},
+    {"files": "e2e/**", "options": {"useTabs": false, "tabWidth": 2, "bracketSpacing": true}}
+  ]
+}

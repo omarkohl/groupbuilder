@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { Admin, adminPage, answer, join, newContext } from './helpers';
 
@@ -14,7 +15,7 @@ test.describe('admin', () => {
     expect((await request.get('/api/admin/state')).status()).toBe(401);
   });
 
-  test('sets up an event, makes groups and publishes them', async ({ browser, request }, testInfo) => {
+  test('sets up an event, makes groups and publishes them', async ({ browser }, testInfo) => {
     const page = await adminPage(browser, testInfo);
     await page.goto('/admin');
 
@@ -148,7 +149,7 @@ test.describe('admin', () => {
     await expect(page.getByLabel('Title')).toHaveValue('Group Selection');
   });
 
-  test('leaves out people who are not here and adds a late person', async ({ browser, request }, testInfo) => {
+  test('leaves out people who are not here and adds a late person', async ({ browser }, testInfo) => {
     await admin.reset({ maxGroupSize: 2 }, ['Ann', 'Bob', 'Cid', 'Dan', 'Eve']);
     await admin.settings({ maxGroupSize: 2, phase: 'CLOSED' });
     const page = await adminPage(browser, testInfo);
@@ -205,7 +206,7 @@ test.describe('admin', () => {
     await dialog.getByRole('button', { name: 'Start a new event' }).click();
     await expect(page.getByText('A new event has started')).toBeVisible();
     let state = await admin.state();
-    expect(state.participants.map((p: any) => p.name)).toEqual(['Ann']);
+    expect(state.participants.map((p: { name: string }) => p.name)).toEqual(['Ann']);
     expect(state.participants[0].submitted).toBe(false);
 
     await page.locator('#restore').setInputFiles(file);
@@ -227,11 +228,13 @@ test.describe('admin', () => {
     await page.getByRole('link', { name: 'Download as CSV' }).click();
     const csv = testInfo.outputPath('groups.csv');
     await (await download).saveAs(csv);
-    const text = require('fs').readFileSync(csv, 'utf8');
+    const text = readFileSync(csv, 'utf8');
     expect(text).toContain('Round,Group,Location,Topic,Language,Name');
     expect(text.trim().split('\n')).toHaveLength(5);
 
-    await page.evaluate(() => { window.print = () => {}; });
+    await page.evaluate(() => {
+      window.print = () => {};
+    });
     await page.locator('[data-round="1"]').getByRole('button', { name: 'Print' }).click();
     await page.emulateMedia({ media: 'print' });
     await expect(page.locator('.topbar')).toBeHidden();

@@ -1,494 +1,566 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#5b4bdb">
-<title>Group Selection</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235b4bdb'/%3E%3Ccircle cx='11' cy='13' r='4' fill='white'/%3E%3Ccircle cx='21' cy='13' r='4' fill='white'/%3E%3Cpath d='M4 26c1-5 4-7 7-7s6 2 7 7M14 26c1-5 4-7 7-7s6 2 7 7' fill='white'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/app.css">
-</head>
-<body>
-<header class="hero">
-	<div class="wrap">
-		<div class="hero-top"><p class="eyebrow" data-i18n="Group selection">Group selection</p><span id="langSwitch"></span></div>
-		<h1 id="title">&nbsp;</h1>
-		<p class="lead" id="description"></p>
-	</div>
-</header>
-<main class="wrap overlap stack" id="app">
-	<div class="skeleton"></div>
-</main>
-<div class="savebar" id="savebar" hidden>
-	<div class="wrap">
-		<div class="state" id="saveState"><span class="dot"></span><span></span></div>
-		<button class="btn" id="save" type="button" data-i18n="Save answers">Save answers</button>
-	</div>
-</div>
-<script src="/de.js"></script>
-<script src="/app.js"></script>
-<script>
-const {t, esc, avatar, icons, searchBox, api, toast, ask, copy, letter, matches} = GB;
-GB.translatePage();
-document.getElementById('langSwitch').innerHTML = GB.langSwitch();
-const TOKEN_KEY = 'groupbuilder-token';
-const LANGUAGES = [['BOTH', t('No preference')], ['ENGLISH', t('English')], ['GERMAN', t('German')]];
-const app = document.getElementById('app');
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="theme-color" content="#5b4bdb" />
+		<title>Group Selection</title>
+		<link
+			rel="icon"
+			href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235b4bdb'/%3E%3Ccircle cx='11' cy='13' r='4' fill='white'/%3E%3Ccircle cx='21' cy='13' r='4' fill='white'/%3E%3Cpath d='M4 26c1-5 4-7 7-7s6 2 7 7M14 26c1-5 4-7 7-7s6 2 7 7' fill='white'/%3E%3C/svg%3E"
+		/>
+		<link rel="stylesheet" href="/app.css" />
+	</head>
+	<body>
+		<header class="hero">
+			<div class="wrap">
+				<div class="hero-top">
+					<p class="eyebrow" data-i18n="Group selection">Group selection</p>
+					<span id="langSwitch"></span>
+				</div>
+				<h1 id="title">&nbsp;</h1>
+				<p class="lead" id="description"></p>
+			</div>
+		</header>
+		<main class="wrap overlap stack" id="app">
+			<div class="skeleton"></div>
+		</main>
+		<div class="savebar" id="savebar" hidden>
+			<div class="wrap">
+				<div class="state" id="saveState"><span class="dot"></span><span></span></div>
+				<button class="btn" id="save" type="button" data-i18n="Save answers">Save answers</button>
+			</div>
+		</div>
+		<script src="/de.js"></script>
+		<script src="/app.js"></script>
+		<script>
+			const {t, esc, avatar, icons, searchBox, api, toast, ask, copy, letter, matches} = GB;
+			GB.translatePage();
+			document.getElementById('langSwitch').innerHTML = GB.langSwitch();
+			const TOKEN_KEY = 'groupbuilder-token';
+			const LANGUAGES = [
+				['BOTH', t('No preference')],
+				['ENGLISH', t('English')],
+				['GERMAN', t('German')],
+			];
+			const app = document.getElementById('app');
 
-// A personal link (?token=…) logs the person in on this device.
-// A join code (?code=…, for example from the QR code) opens the event.
-const params = new URLSearchParams(location.search);
-if (params.get('token')) localStorage.setItem(TOKEN_KEY, params.get('token'));
-if (params.get('code')) localStorage.setItem(GB.CODE_KEY, params.get('code'));
-if (params.has('token') || params.has('code')) history.replaceState(null, '', location.pathname);
+			// A personal link (?token=…) logs the person in on this device.
+			// A join code (?code=…, for example from the QR code) opens the event.
+			const params = new URLSearchParams(location.search);
+			if (params.get('token')) localStorage.setItem(TOKEN_KEY, params.get('token'));
+			if (params.get('code')) localStorage.setItem(GB.CODE_KEY, params.get('code'));
+			if (params.has('token') || params.has('code')) history.replaceState(null, '', location.pathname);
 
-let token = localStorage.getItem(TOKEN_KEY);
-let event = null;
-let me = null;
-let draft = null;      // Unsaved answers: {friends: Set, enemies: Set, topics: Set, language}
-let dirty = false;
-let lastSnapshot = '';
-const query = {names: '', people: ''};
+			let token = localStorage.getItem(TOKEN_KEY);
+			let event = null;
+			let me = null;
+			let draft = null; // Unsaved answers: {friends: Set, enemies: Set, topics: Set, language}
+			let dirty = false;
+			let lastSnapshot = '';
+			const query = {names: '', people: ''};
 
-const auth = () => token ? {'X-Token': token} : {};
-const isOpen = () => event.phase === 'OPEN';
-const link = () => `${GB.baseUrl(event)}/?token=${encodeURIComponent(token)}`;
+			const auth = () => (token ? {'X-Token': token} : {});
+			const isOpen = () => event.phase === 'OPEN';
+			const link = () => `${GB.baseUrl(event)}/?token=${encodeURIComponent(token)}`;
 
-function forget() {
-	localStorage.removeItem(TOKEN_KEY);
-	token = null;
-	me = null;
-	draft = null;
-	setDirty(false);
-}
+			function forget() {
+				localStorage.removeItem(TOKEN_KEY);
+				token = null;
+				me = null;
+				draft = null;
+				setDirty(false);
+			}
 
-async function fetchState() {
-	const [e, m] = await Promise.all([
-		api('GET', '/api/event', undefined, auth()),
-		token ? api('GET', '/api/me', undefined, auth()).catch(err => {
-			if (err.status === 401) return null;
-			throw err;
-		}) : null,
-	]);
-	if (token && !m) {
-		if (me) toast(t('Your name was freed by the organizer. Please pick your name again.'), true);
-		forget();
-	}
-	event = e;
-	me = m;
-	if (me && !dirty) draft = toDraft(me);
-}
+			async function fetchState() {
+				const [e, m] = await Promise.all([
+					api('GET', '/api/event', undefined, auth()),
+					token
+						? api('GET', '/api/me', undefined, auth()).catch(err => {
+								if (err.status === 401) return null;
+								throw err;
+							})
+						: null,
+				]);
+				if (token && !m) {
+					if (me) toast(t('Your name was freed by the organizer. Please pick your name again.'), true);
+					forget();
+				}
+				event = e;
+				me = m;
+				if (me && !dirty) draft = toDraft(me);
+			}
 
-function toDraft(m) {
-	return {friends: new Set(m.friends), enemies: new Set(m.enemies), topics: new Set(m.topics), language: m.language};
-}
+			function toDraft(m) {
+				return {
+					friends: new Set(m.friends),
+					enemies: new Set(m.enemies),
+					topics: new Set(m.topics),
+					language: m.language,
+				};
+			}
 
-async function load() {
-	await fetchState();
-	lastSnapshot = JSON.stringify([event, me]);
-	render();
-}
-
-// Keep the page current (for example, when the groups are published), without disturbing the user.
-// While a timer exists, check more often, so that a pause shows soon.
-async function poll() {
-	if (!(dirty || document.hidden || document.querySelector('dialog[open]')
-		|| document.activeElement?.matches('input[type=search], input[type=text]'))) {
-		try {
-			await fetchState();
-			const snapshot = JSON.stringify([event, me]);
-			if (snapshot !== lastSnapshot) {
-				lastSnapshot = snapshot;
+			async function load() {
+				await fetchState();
+				lastSnapshot = JSON.stringify([event, me]);
 				render();
 			}
-		} catch { /* Try again later. */ }
-	}
-	setTimeout(poll, event?.timer ? 5000 : 15000);
-}
-setTimeout(poll, 5000);
 
-// The countdown changes every second without a new render.
-setInterval(updateTimer, 1000);
+			// Keep the page current (for example, when the groups are published), without disturbing the user.
+			// While a timer exists, check more often, so that a pause shows soon.
+			async function poll() {
+				if (!(
+					dirty ||
+					document.hidden ||
+					document.querySelector('dialog[open]') ||
+					document.activeElement?.matches('input[type=search], input[type=text]')
+				)) {
+					try {
+						await fetchState();
+						const snapshot = JSON.stringify([event, me]);
+						if (snapshot !== lastSnapshot) {
+							lastSnapshot = snapshot;
+							render();
+						}
+					} catch {
+						/* Try again later. */
+					}
+				}
+				setTimeout(poll, event?.timer ? 5000 : 15000);
+			}
+			setTimeout(poll, 5000);
 
-// ---------- Rendering ----------
+			// The countdown changes every second without a new render.
+			setInterval(updateTimer, 1000);
 
-function render() {
-	document.title = event.title;
-	document.getElementById('title').textContent = event.title;
-	document.getElementById('description').textContent = event.description;
+			// ---------- Rendering ----------
 
-	const parts = [];
-	if (event.timer) parts.push(renderTimer());
-	if (event.resultsPublished) parts.push(renderResults());
-	if (me) {
-		parts.push(renderMe());
-		const answers = renderPeople() + renderTopics() + renderLanguage();
-		parts.push(event.resultsPublished && !isOpen()
-			? `<details class="card"><summary><strong>${t('Your answers')}</strong></summary><div class="stack" style="margin-top:16px">${answers}</div></details>`
-			: answers);
-	} else if (event.locked) {
-		parts.push(renderCode());
-	} else if (isOpen()) {
-		parts.push(renderRegister());
-	} else if (!event.resultsPublished) {
-		parts.push(`<section class="card center stack">
+			function render() {
+				document.title = event.title;
+				document.getElementById('title').textContent = event.title;
+				document.getElementById('description').textContent = event.description;
+
+				const parts = [];
+				if (event.timer) parts.push(renderTimer());
+				if (event.resultsPublished) parts.push(renderResults());
+				if (me) {
+					parts.push(renderMe());
+					const answers = renderPeople() + renderTopics() + renderLanguage();
+					parts.push(
+						event.resultsPublished && !isOpen()
+							? `<details class="card"><summary><strong>${t('Your answers')}</strong></summary><div class="stack" style="margin-top:16px">${answers}</div></details>`
+							: answers,
+					);
+				} else if (event.locked) {
+					parts.push(renderCode());
+				} else if (isOpen()) {
+					parts.push(renderRegister());
+				} else if (!event.resultsPublished) {
+					parts.push(`<section class="card center stack">
 			<h2>${t('Registration is closed')}</h2>
 			<p class="muted">${t('The groups will appear here when they are ready. This page updates automatically.')}</p></section>`);
-	}
-	app.innerHTML = parts.join('');
+				}
+				app.innerHTML = parts.join('');
 
-	const showBar = !!me && isOpen();
-	document.getElementById('savebar').hidden = !showBar;
-	document.body.classList.toggle('has-savebar', showBar);
-	updateSaveState();
-	restoreSearch();
-	updateTimer();
-}
+				const showBar = !!me && isOpen();
+				document.getElementById('savebar').hidden = !showBar;
+				document.body.classList.toggle('has-savebar', showBar);
+				updateSaveState();
+				restoreSearch();
+				updateTimer();
+			}
 
-function restoreSearch() {
-	for (const [id, key] of [['nameSearch', 'names'], ['peopleSearch', 'people']]) {
-		const el = document.getElementById(id);
-		if (el) el.value = query[key];
-	}
-}
+			function restoreSearch() {
+				for (const [id, key] of [
+					['nameSearch', 'names'],
+					['peopleSearch', 'people'],
+				]) {
+					const el = document.getElementById(id);
+					if (el) el.value = query[key];
+				}
+			}
 
-/** The countdown of the current round, so that people know when to come back. */
-function renderTimer() {
-	const n = event.timer.round;
-	const round = event.resultsPublished && event.results?.[n - 1];
-	const mine = round && me ? round.findIndex(g => g.members.some(m => m.id === me.id)) : -1;
-	const where = mine >= 0 ? [t('Group {letter}', {letter: letter(mine)}), round[mine].location].filter(Boolean).map(esc).join(' · ') : '';
-	return `<section class="card timer-card" id="timerCard" aria-live="off">
+			/** The countdown of the current round, so that people know when to come back. */
+			function renderTimer() {
+				const n = event.timer.round;
+				const round = event.resultsPublished && event.results?.[n - 1];
+				const mine = round && me ? round.findIndex(g => g.members.some(m => m.id === me.id)) : -1;
+				const where =
+					mine >= 0
+						? [t('Group {letter}', {letter: letter(mine)}), round[mine].location].filter(Boolean).map(esc).join(' · ')
+						: '';
+				return `<section class="card timer-card" id="timerCard" aria-live="off">
 		<p class="timer-head"><span class="pill accent">${t('Round {n}', {n})}</span>${where ? `<span>${where}</span>` : ''}</p>
 		<div class="timer-time" id="timerTime"></div>
 		<p class="timer-note" id="timerNote"></p>
 	</section>`;
-}
+			}
 
-function updateTimer() {
-	const card = document.getElementById('timerCard');
-	if (!card || !event?.timer) return;
-	const view = GB.timerView(event.timer);
-	document.getElementById('timerTime').textContent = view.text;
-	document.getElementById('timerNote').textContent = GB.timerNote(event.timer, view);
-	card.classList.toggle('over', view.over);
-	card.classList.toggle('paused', !event.timer.running);
-}
+			function updateTimer() {
+				const card = document.getElementById('timerCard');
+				if (!card || !event?.timer) return;
+				const view = GB.timerView(event.timer);
+				document.getElementById('timerTime').textContent = view.text;
+				document.getElementById('timerNote').textContent = GB.timerNote(event.timer, view);
+				card.classList.toggle('over', view.over);
+				card.classList.toggle('paused', !event.timer.running);
+			}
 
-function renderResults() {
-	if (!event.results?.length) {
-		return `<section class="card center"><p class="muted">${t('There are no groups yet.')}</p></section>`;
-	}
-	return event.results.map((round, r) => {
-		const title = event.results.length > 1 ? t('Round {n}', {n: r + 1}) : t('Groups');
-		const mineIndex = me ? round.findIndex(g => g.members.some(m => m.id === me.id)) : -1;
-		let html = `<section class="card stack" data-round="${r + 1}">`;
-		if (mineIndex >= 0) {
-			const g = round[mineIndex];
-			html += `<div class="mygroup">
+			function renderResults() {
+				if (!event.results?.length) {
+					return `<section class="card center"><p class="muted">${t('There are no groups yet.')}</p></section>`;
+				}
+				return event.results
+					.map((round, r) => {
+						const title = event.results.length > 1 ? t('Round {n}', {n: r + 1}) : t('Groups');
+						const mineIndex = me ? round.findIndex(g => g.members.some(m => m.id === me.id)) : -1;
+						let html = `<section class="card stack" data-round="${r + 1}">`;
+						if (mineIndex >= 0) {
+							const g = round[mineIndex];
+							html += `<div class="mygroup">
 				<p class="muted small"><strong>${esc(title)}</strong> · <span>${t('Your group')}</span></p>
 				<div class="big"><div class="letter">${letter(mineIndex)}</div>
 					<div><h2>${t('Group {letter}', {letter: letter(mineIndex)})}</h2>${g.location ? `<p class="where">${icons.pin}<span>${t('Go to {place}', {place: `<b>${esc(g.location)}</b>`})}</span></p>` : ''}
 						<p class="muted">${g.topic ? t('Topic: {topic}', {topic: esc(g.topic)}) : t('No topic suggestion')}</p>
 						<p class="group-lang">${GB.groupLanguage(g.language)}</p></div></div>
 				<ul class="members">${g.members.map(m => memberItem(m)).join('')}</ul></div>`;
-			if (round.length > 1) {
-				html += `<details><summary class="muted">${t('Show all {n} groups', {n: round.length})}</summary><div class="groups" style="margin-top:12px">${groupCards(round, mineIndex)}</div></details>`;
+							if (round.length > 1) {
+								html += `<details><summary class="muted">${t('Show all {n} groups', {n: round.length})}</summary><div class="groups" style="margin-top:12px">${groupCards(round, mineIndex)}</div></details>`;
+							}
+						} else {
+							html += `<h2>${esc(title)}</h2><div class="groups">${groupCards(round, -1)}</div>`;
+						}
+						return html + '</section>';
+					})
+					.join('');
 			}
-		} else {
-			html += `<h2>${esc(title)}</h2><div class="groups">${groupCards(round, -1)}</div>`;
-		}
-		return html + '</section>';
-	}).join('');
-}
 
-function memberItem(m) {
-	const mine = me && m.id === me.id;
-	return `<li${mine ? ' class="me"' : ''}>${avatar(m.name)}<span>${esc(m.name)}${mine ? ` ${t('(you)')}` : ''}</span></li>`;
-}
+			function memberItem(m) {
+				const mine = me && m.id === me.id;
+				return `<li${mine ? ' class="me"' : ''}>${avatar(m.name)}<span>${esc(m.name)}${mine ? ` ${t('(you)')}` : ''}</span></li>`;
+			}
 
-function groupCards(round, mineIndex) {
-	return round.map((g, i) => `<div class="group${i === mineIndex ? ' mine' : ''}">
+			function groupCards(round, mineIndex) {
+				return round
+					.map(
+						(g, i) => `<div class="group${i === mineIndex ? ' mine' : ''}">
 		<div class="group-head"><div class="letter">${letter(i)}</div>
 		<div><strong>${t('Group {letter}', {letter: letter(i)})}</strong><div class="topic">${g.topic ? esc(g.topic) : t('No topic suggestion')}</div>
 		<div class="group-lang">${GB.groupBadges(g.language, g.location)}</div></div></div>
-		<ul class="members">${g.members.map(m => memberItem(m)).join('')}</ul></div>`).join('');
-}
+		<ul class="members">${g.members.map(m => memberItem(m)).join('')}</ul></div>`,
+					)
+					.join('');
+			}
 
-/** A join code is set and this browser does not know it yet. */
-function renderCode() {
-	return `<section class="card stack">
+			/** A join code is set and this browser does not know it yet. */
+			function renderCode() {
+				return `<section class="card stack">
 		<div class="card-head" style="margin:0"><div><h2>${t('Enter the join code')}</h2>
 			<p>${t('You find the code on the screen in the room, or ask the organizer.')}</p></div></div>
 		<form class="inline-form" id="codeForm">
 			<input class="input" type="text" id="code" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${t('Join code')}" placeholder="${t('Join code')}" required>
 			<button class="btn" type="submit">${t('Continue')}</button></form>
 	</section>`;
-}
+			}
 
-function renderRegister() {
-	const names = event.participants;
-	const free = names.filter(p => !p.claimed).length;
-	let html = `<section class="card">
+			function renderRegister() {
+				const names = event.participants;
+				const free = names.filter(p => !p.claimed).length;
+				let html = `<section class="card">
 		<div class="card-head"><div><h2>${t('Who are you?')}</h2>
 		<p>${names.length ? t('Pick your name. After that, nobody else can pick it.') : t('Enter your name to start.')}</p></div></div>`;
-	if (names.length > 8) html += searchBox('nameSearch', t('Search your name'));
-	if (names.length) {
-		html += `<div class="names" id="names">${nameButtons()}</div>`;
-		if (free < names.length) {
-			html += `<p class="muted small" style="margin-top:12px">${t('Is your name taken? If you registered before, open your personal link. If not, ask the organizer to free your name.')}</p>`;
-		}
-	}
-	if (event.selfRegistration) {
-		if (names.length) html += `<div class="divider">${t('Not on the list?')}</div>`;
-		html += `<form class="inline-form" id="join">
+				if (names.length > 8) html += searchBox('nameSearch', t('Search your name'));
+				if (names.length) {
+					html += `<div class="names" id="names">${nameButtons()}</div>`;
+					if (free < names.length) {
+						html += `<p class="muted small" style="margin-top:12px">${t('Is your name taken? If you registered before, open your personal link. If not, ask the organizer to free your name.')}</p>`;
+					}
+				}
+				if (event.selfRegistration) {
+					if (names.length) html += `<div class="divider">${t('Not on the list?')}</div>`;
+					html += `<form class="inline-form" id="join">
 			<input class="input" type="text" id="newName" maxlength="60" autocomplete="name" placeholder="${t('Your name')}" aria-label="${t('Your name')}" required>
 			<button class="btn" type="submit">${t('Join')}</button></form>`;
-	} else if (!names.length) {
-		html += `<div class="notice">${t('There are no names yet. Please ask the organizer.')}</div>`;
-	}
-	return html + '</section>';
-}
+				} else if (!names.length) {
+					html += `<div class="notice">${t('There are no names yet. Please ask the organizer.')}</div>`;
+				}
+				return html + '</section>';
+			}
 
-function nameButtons() {
-	const visible = event.participants.filter(p => matches(p.name, query.names));
-	return visible.map(p => `<button class="name-btn" type="button" data-pick="${esc(p.id)}"${p.claimed ? ' disabled' : ''}>
-		${avatar(p.name)}<span>${esc(p.name)}${p.claimed ? `<span class="taken">${t('Taken')}</span>` : ''}</span></button>`).join('')
-		|| `<p class="muted">${t('No name matches “{query}”.', {query: esc(query.names)})}</p>`;
-}
+			function nameButtons() {
+				const visible = event.participants.filter(p => matches(p.name, query.names));
+				return (
+					visible
+						.map(
+							p => `<button class="name-btn" type="button" data-pick="${esc(p.id)}"${p.claimed ? ' disabled' : ''}>
+		${avatar(p.name)}<span>${esc(p.name)}${p.claimed ? `<span class="taken">${t('Taken')}</span>` : ''}</span></button>`,
+						)
+						.join('') || `<p class="muted">${t('No name matches “{query}”.', {query: esc(query.names)})}</p>`
+				);
+			}
 
-function renderMe() {
-	let status;
-	if (!isOpen()) status = `<span class="pill">${t('Form closed')}</span>`;
-	else status = statusPill();
-	return `<section class="card">
+			function renderMe() {
+				let status;
+				if (!isOpen()) status = `<span class="pill">${t('Form closed')}</span>`;
+				else status = statusPill();
+				return `<section class="card">
 		<div class="card-head">${avatar(me.name, 'lg')}
 			<div style="flex:1;min-width:0"><h2>${t('Hi, {name}', {name: esc(me.name)})}</h2><div style="margin-top:6px" id="status">${status}</div></div></div>
-		${isOpen()
-			? `<p class="muted small">${me.submitted ? t('You can change your answers until the organizer closes the form.') : t('Answer the questions below, then tap “Save answers”.')}</p>`
-			: event.resultsPublished ? '' : `<div class="notice">${t('The form is closed. The groups will appear here when they are ready.')}</div>`}
+		${
+			isOpen()
+				? `<p class="muted small">${me.submitted ? t('You can change your answers until the organizer closes the form.') : t('Answer the questions below, then tap “Save answers”.')}</p>`
+				: event.resultsPublished
+					? ''
+					: `<div class="notice">${t('The form is closed. The groups will appear here when they are ready.')}</div>`
+		}
 		<p class="small" style="margin-top:16px"><strong>${t('Your personal link')}</strong> <span class="muted">· ${t('to come back later or on another device. Keep it private.')}</span></p>
 		<div class="linkbox"><code>${esc(link())}</code>
 			<button class="btn sm secondary" type="button" data-act="copy">${t('Copy')}</button>
 			${navigator.share ? `<button class="btn sm secondary" type="button" data-act="share">${t('Share')}</button>` : ''}</div>
 		${isOpen() ? `<div style="margin-top:12px"><button class="btn ghost sm" type="button" data-act="logout">${t('Not {name}? Free this name', {name: esc(me.name)})}</button></div>` : ''}
 	</section>`;
-}
+			}
 
-function renderPeople() {
-	const others = event.participants.filter(p => p.id !== me.id);
-	const visible = others.filter(p => matches(p.name, query.people));
-	return `<section class="card" id="peopleCard">
+			function renderPeople() {
+				const others = event.participants.filter(p => p.id !== me.id);
+				const visible = others.filter(p => matches(p.name, query.people));
+				return `<section class="card" id="peopleCard">
 		<div class="card-head"><div class="step">1</div><div>
 			<h2>${t('Who should be in your group?')}</h2>
 			<p>${t('Choose <strong>Together</strong> for people you feel comfortable with. Choose <strong>Avoid</strong> for people you do not want in your group (max. {max}). If you don’t care, do nothing.', {max: event.maxEnemies})}</p></div></div>
 		<div class="counters" id="counters">${counters()}</div>
 		${others.length > 8 ? searchBox('peopleSearch', t('Search people')) : ''}
-		<ul class="people" id="people">${others.length
-			? (visible.map(personRow).join('') || noPersonMatches())
-			: `<li class="empty">${t('Nobody else has joined yet. Come back later to choose people.')}</li>`}</ul>
+		<ul class="people" id="people">${
+			others.length
+				? visible.map(personRow).join('') || noPersonMatches()
+				: `<li class="empty">${t('Nobody else has joined yet. Come back later to choose people.')}</li>`
+		}</ul>
 	</section>`;
-}
+			}
 
-function counters() {
-	const full = draft.enemies.size >= event.maxEnemies;
-	return `<span class="pill good">${t('Together: {n}', {n: draft.friends.size})}</span>
+			function counters() {
+				const full = draft.enemies.size >= event.maxEnemies;
+				return `<span class="pill good">${t('Together: {n}', {n: draft.friends.size})}</span>
 		<span class="pill ${full ? 'bad' : ''}">${t('Avoid: {n} / {max}', {n: draft.enemies.size, max: event.maxEnemies})}</span>`;
-}
+			}
 
-function personRow(p) {
-	const state = draft.friends.has(p.id) ? 'together' : draft.enemies.has(p.id) ? 'avoid' : 'none';
-	const locked = !isOpen();
-	const avoidFull = draft.enemies.size >= event.maxEnemies && state !== 'avoid';
-	const btn = (value, cls, content, label, disabled) =>
-		`<button type="button" class="${cls}" data-person="${esc(p.id)}" data-state="${value}" aria-pressed="${state === value}" aria-label="${esc(label)}"${disabled ? ' disabled' : ''}>${content}</button>`;
-	return `<li class="${state}" data-row="${esc(p.id)}">${avatar(p.name)}<span class="who">${esc(p.name)}</span>
+			function personRow(p) {
+				const state = draft.friends.has(p.id) ? 'together' : draft.enemies.has(p.id) ? 'avoid' : 'none';
+				const locked = !isOpen();
+				const avoidFull = draft.enemies.size >= event.maxEnemies && state !== 'avoid';
+				const btn = (value, cls, content, label, disabled) =>
+					`<button type="button" class="${cls}" data-person="${esc(p.id)}" data-state="${value}" aria-pressed="${state === value}" aria-label="${esc(label)}"${disabled ? ' disabled' : ''}>${content}</button>`;
+				return `<li class="${state}" data-row="${esc(p.id)}">${avatar(p.name)}<span class="who">${esc(p.name)}</span>
 		<span class="seg" role="group" aria-label="${esc(p.name)}">
 			${btn('together', 't', `${icons.check}<span class="label">${t('Together')}</span>`, t('Together with {name}', {name: p.name}), locked)}
 			${btn('none', '', '–', t('No preference about {name}', {name: p.name}), locked)}
 			${btn('avoid', 'a', `${icons.x}<span class="label">${t('Avoid')}</span>`, t('Avoid {name}', {name: p.name}), locked || avoidFull)}
 		</span></li>`;
-}
+			}
 
-function renderTopics() {
-	return `<section class="card">
+			function renderTopics() {
+				return `<section class="card">
 		<div class="card-head"><div class="step">2</div><div>
 			<h2>${t('Which topics do you prefer?')}</h2>
 			<p>${t('Choose the topics you most want to discuss. If you don’t care, choose none.')}</p></div></div>
-		${event.topics.length
-			? `<div class="chips">${event.topics.map(topic => `<button type="button" class="chip" data-topic="${esc(topic)}" aria-pressed="${draft.topics.has(topic)}"${isOpen() ? '' : ' disabled'}><span class="tick">${icons.check}</span>${esc(topic)}</button>`).join('')}</div>`
-			: `<p class="muted">${t('The organizer has not added topics.')}</p>`}
+		${
+			event.topics.length
+				? `<div class="chips">${event.topics.map(topic => `<button type="button" class="chip" data-topic="${esc(topic)}" aria-pressed="${draft.topics.has(topic)}"${isOpen() ? '' : ' disabled'}><span class="tick">${icons.check}</span>${esc(topic)}</button>`).join('')}</div>`
+				: `<p class="muted">${t('The organizer has not added topics.')}</p>`
+		}
 	</section>`;
-}
+			}
 
-function renderLanguage() {
-	return `<section class="card">
+			function renderLanguage() {
+				return `<section class="card">
 		<div class="card-head"><div class="step">3</div><div>
 			<h2>${t('Do you STRONGLY prefer a language?')}</h2>
 			<p>${t('Choose “No preference” if your preference is small or none.')}</p></div></div>
-		<div class="seg wide" role="group" aria-label="${t('Language')}">${LANGUAGES.map(([v, l]) =>
-			`<button type="button" data-language="${v}" aria-pressed="${draft.language === v}"${isOpen() ? '' : ' disabled'}>${l}</button>`).join('')}</div>
+		<div class="seg wide" role="group" aria-label="${t('Language')}">${LANGUAGES.map(
+			([v, l]) =>
+				`<button type="button" data-language="${v}" aria-pressed="${draft.language === v}"${isOpen() ? '' : ' disabled'}>${l}</button>`,
+		).join('')}</div>
 	</section>`;
-}
+			}
 
-function statusPill() {
-	if (me.submitted && !dirty) return `<span class="pill good">${icons.check} ${t('Answers saved')}</span>`;
-	return `<span class="pill warn">${t('Answers not saved yet')}</span>`;
-}
+			function statusPill() {
+				if (me.submitted && !dirty) return `<span class="pill good">${icons.check} ${t('Answers saved')}</span>`;
+				return `<span class="pill warn">${t('Answers not saved yet')}</span>`;
+			}
 
-const noPersonMatches = () => `<li class="empty">${t('No person matches “{query}”.', {query: esc(query.people)})}</li>`;
+			const noPersonMatches = () =>
+				`<li class="empty">${t('No person matches “{query}”.', {query: esc(query.people)})}</li>`;
 
-function setDirty(value) {
-	dirty = value;
-	updateSaveState();
-}
+			function setDirty(value) {
+				dirty = value;
+				updateSaveState();
+			}
 
-function updateSaveState() {
-	const el = document.getElementById('saveState');
-	if (!me) return;
-	el.classList.toggle('dirty', dirty || !me.submitted);
-	el.lastElementChild.textContent = dirty ? t('You have unsaved changes') : me.submitted ? t('All changes saved') : t('Not saved yet');
-	const status = document.getElementById('status');
-	if (status && isOpen()) {
-		status.innerHTML = statusPill();
-	}
-}
+			function updateSaveState() {
+				const el = document.getElementById('saveState');
+				if (!me) return;
+				el.classList.toggle('dirty', dirty || !me.submitted);
+				el.lastElementChild.textContent = dirty
+					? t('You have unsaved changes')
+					: me.submitted
+						? t('All changes saved')
+						: t('Not saved yet');
+				const status = document.getElementById('status');
+				if (status && isOpen()) {
+					status.innerHTML = statusPill();
+				}
+			}
 
-// ---------- Actions ----------
+			// ---------- Actions ----------
 
-async function register(body) {
-	try {
-		token = (await api('POST', '/api/register', body)).token;
-		localStorage.setItem(TOKEN_KEY, token);
-		query.names = '';
-		await load();
-		window.scrollTo({top: 0, behavior: 'smooth'});
-		toast(t('Welcome, {name}!', {name: me.name}));
-	} catch (err) {
-		toast(err.message, true);
-		await load();
-	}
-}
+			async function register(body) {
+				try {
+					token = (await api('POST', '/api/register', body)).token;
+					localStorage.setItem(TOKEN_KEY, token);
+					query.names = '';
+					await load();
+					window.scrollTo({top: 0, behavior: 'smooth'});
+					toast(t('Welcome, {name}!', {name: me.name}));
+				} catch (err) {
+					toast(err.message, true);
+					await load();
+				}
+			}
 
-async function save() {
-	const button = document.getElementById('save');
-	button.disabled = true;
-	try {
-		me = await api('PUT', '/api/me', {
-			friends: [...draft.friends], enemies: [...draft.enemies], topics: [...draft.topics], language: draft.language,
-		}, auth());
-		draft = toDraft(me);
-		setDirty(false);
-		lastSnapshot = JSON.stringify([event, me]);
-		toast(t('Your answers are saved. Thank you!'));
-	} catch (err) {
-		toast(err.message, true);
-		if (err.status === 409) await load();
-	} finally {
-		button.disabled = false;
-	}
-}
+			async function save() {
+				const button = document.getElementById('save');
+				button.disabled = true;
+				try {
+					me = await api(
+						'PUT',
+						'/api/me',
+						{
+							friends: [...draft.friends],
+							enemies: [...draft.enemies],
+							topics: [...draft.topics],
+							language: draft.language,
+						},
+						auth(),
+					);
+					draft = toDraft(me);
+					setDirty(false);
+					lastSnapshot = JSON.stringify([event, me]);
+					toast(t('Your answers are saved. Thank you!'));
+				} catch (err) {
+					toast(err.message, true);
+					if (err.status === 409) await load();
+				} finally {
+					button.disabled = false;
+				}
+			}
 
-function refreshPerson(id) {
-	const row = document.querySelector(`[data-row="${CSS.escape(id)}"]`);
-	const p = event.participants.find(x => x.id === id);
-	if (row && p) row.outerHTML = personRow(p);
-}
+			function refreshPerson(id) {
+				const row = document.querySelector(`[data-row="${CSS.escape(id)}"]`);
+				const p = event.participants.find(x => x.id === id);
+				if (row && p) row.outerHTML = personRow(p);
+			}
 
-app.addEventListener('click', async e => {
-	const btn = e.target.closest('button');
-	if (!btn) return;
+			app.addEventListener('click', async e => {
+				const btn = e.target.closest('button');
+				if (!btn) return;
 
-	if (btn.dataset.pick) {
-		const p = event.participants.find(x => x.id === btn.dataset.pick);
-		const ok = await ask({title: t('Are you {name}?', {name: p.name}), text: t('Only pick your own name. After that, nobody else can pick it.'), confirm: t('Yes, I am {name}', {name: p.name})});
-		if (ok) register({participantId: p.id});
-	} else if (btn.dataset.person) {
-		const id = btn.dataset.person;
-		const wasFull = draft.enemies.size >= event.maxEnemies;
-		draft.friends.delete(id);
-		draft.enemies.delete(id);
-		if (btn.dataset.state === 'together') draft.friends.add(id);
-		if (btn.dataset.state === 'avoid') draft.enemies.add(id);
-		const isFull = draft.enemies.size >= event.maxEnemies;
-		if (wasFull !== isFull) {
-			// The Avoid buttons of all rows change.
-			event.participants.forEach(p => p.id !== me.id && refreshPerson(p.id));
-		} else {
-			refreshPerson(id);
-		}
-		document.getElementById('counters').innerHTML = counters();
-		document.querySelector(`[data-person="${CSS.escape(id)}"][data-state="${btn.dataset.state}"]`)?.focus();
-		setDirty(true);
-	} else if (btn.dataset.topic !== undefined) {
-		const topic = btn.dataset.topic;
-		draft.topics.has(topic) ? draft.topics.delete(topic) : draft.topics.add(topic);
-		btn.setAttribute('aria-pressed', draft.topics.has(topic));
-		setDirty(true);
-	} else if (btn.dataset.language) {
-		draft.language = btn.dataset.language;
-		btn.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn));
-		setDirty(true);
-	} else if (btn.dataset.act === 'copy') {
-		copy(link());
-	} else if (btn.dataset.act === 'share') {
-		navigator.share({title: event.title, text: t('My personal link for {title}', {title: event.title}), url: link()}).catch(() => {});
-	} else if (btn.dataset.act === 'logout') {
-		const ok = await ask({
-			title: t('Free the name {name}?', {name: me.name}),
-			text: t('Somebody else can then pick this name. Your answers are deleted.'),
-			confirm: t('Free name'), danger: true,
-		});
-		if (!ok) return;
-		try {
-			await api('POST', '/api/me/release', undefined, auth());
-			forget();
-			await load();
-			toast(t('The name is free again.'));
-		} catch (err) {
-			toast(err.message, true);
-		}
-	}
-});
+				if (btn.dataset.pick) {
+					const p = event.participants.find(x => x.id === btn.dataset.pick);
+					const ok = await ask({
+						title: t('Are you {name}?', {name: p.name}),
+						text: t('Only pick your own name. After that, nobody else can pick it.'),
+						confirm: t('Yes, I am {name}', {name: p.name}),
+					});
+					if (ok) register({participantId: p.id});
+				} else if (btn.dataset.person) {
+					const id = btn.dataset.person;
+					const wasFull = draft.enemies.size >= event.maxEnemies;
+					draft.friends.delete(id);
+					draft.enemies.delete(id);
+					if (btn.dataset.state === 'together') draft.friends.add(id);
+					if (btn.dataset.state === 'avoid') draft.enemies.add(id);
+					const isFull = draft.enemies.size >= event.maxEnemies;
+					if (wasFull !== isFull) {
+						// The Avoid buttons of all rows change.
+						event.participants.forEach(p => p.id !== me.id && refreshPerson(p.id));
+					} else {
+						refreshPerson(id);
+					}
+					document.getElementById('counters').innerHTML = counters();
+					document.querySelector(`[data-person="${CSS.escape(id)}"][data-state="${btn.dataset.state}"]`)?.focus();
+					setDirty(true);
+				} else if (btn.dataset.topic !== undefined) {
+					const topic = btn.dataset.topic;
+					draft.topics.has(topic) ? draft.topics.delete(topic) : draft.topics.add(topic);
+					btn.setAttribute('aria-pressed', draft.topics.has(topic));
+					setDirty(true);
+				} else if (btn.dataset.language) {
+					draft.language = btn.dataset.language;
+					btn.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn));
+					setDirty(true);
+				} else if (btn.dataset.act === 'copy') {
+					copy(link());
+				} else if (btn.dataset.act === 'share') {
+					navigator
+						.share({title: event.title, text: t('My personal link for {title}', {title: event.title}), url: link()})
+						.catch(() => {});
+				} else if (btn.dataset.act === 'logout') {
+					const ok = await ask({
+						title: t('Free the name {name}?', {name: me.name}),
+						text: t('Somebody else can then pick this name. Your answers are deleted.'),
+						confirm: t('Free name'),
+						danger: true,
+					});
+					if (!ok) return;
+					try {
+						await api('POST', '/api/me/release', undefined, auth());
+						forget();
+						await load();
+						toast(t('The name is free again.'));
+					} catch (err) {
+						toast(err.message, true);
+					}
+				}
+			});
 
-app.addEventListener('submit', async e => {
-	if (e.target.id === 'codeForm') {
-		e.preventDefault();
-		localStorage.setItem(GB.CODE_KEY, document.getElementById('code').value.trim());
-		try {
-			await load();
-			if (event.locked) toast(t('This code is wrong.'), true);
-		} catch (err) {
-			toast(err.message, true);
-		}
-		return;
-	}
-	if (e.target.id !== 'join') return;
-	e.preventDefault();
-	const name = document.getElementById('newName').value.trim();
-	if (name) register({name});
-});
+			app.addEventListener('submit', async e => {
+				if (e.target.id === 'codeForm') {
+					e.preventDefault();
+					localStorage.setItem(GB.CODE_KEY, document.getElementById('code').value.trim());
+					try {
+						await load();
+						if (event.locked) toast(t('This code is wrong.'), true);
+					} catch (err) {
+						toast(err.message, true);
+					}
+					return;
+				}
+				if (e.target.id !== 'join') return;
+				e.preventDefault();
+				const name = document.getElementById('newName').value.trim();
+				if (name) register({name});
+			});
 
-app.addEventListener('input', e => {
-	if (e.target.id === 'nameSearch') {
-		query.names = e.target.value;
-		document.getElementById('names').innerHTML = nameButtons();
-	} else if (e.target.id === 'peopleSearch') {
-		query.people = e.target.value;
-		const visible = event.participants.filter(p => p.id !== me.id && matches(p.name, query.people));
-		document.getElementById('people').innerHTML = visible.map(personRow).join('') || noPersonMatches();
-	}
-});
+			app.addEventListener('input', e => {
+				if (e.target.id === 'nameSearch') {
+					query.names = e.target.value;
+					document.getElementById('names').innerHTML = nameButtons();
+				} else if (e.target.id === 'peopleSearch') {
+					query.people = e.target.value;
+					const visible = event.participants.filter(p => p.id !== me.id && matches(p.name, query.people));
+					document.getElementById('people').innerHTML = visible.map(personRow).join('') || noPersonMatches();
+				}
+			});
 
-document.getElementById('save').addEventListener('click', save);
-window.addEventListener('beforeunload', e => {
-	if (dirty) e.preventDefault();
-});
+			document.getElementById('save').addEventListener('click', save);
+			window.addEventListener('beforeunload', e => {
+				if (dirty) e.preventDefault();
+			});
 
-load().catch(err => {
-	app.innerHTML = `<section class="card"><div class="notice bad">${esc(err.message)}</div>
+			load().catch(err => {
+				app.innerHTML = `<section class="card"><div class="notice bad">${esc(err.message)}</div>
 		<div class="btn-row" style="margin-top:16px"><button class="btn" onclick="location.reload()">${t('Try again')}</button></div></section>`;
-});
-</script>
-</body>
+			});
+		</script>
+	</body>
 </html>

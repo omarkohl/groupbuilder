@@ -7,6 +7,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -25,6 +27,7 @@ import org.slf4j.LoggerFactory;
 import io.javalin.Javalin;
 import io.javalin.config.RoutesConfig;
 import io.javalin.http.Context;
+import io.javalin.http.TooManyRequestsResponse;
 import io.javalin.http.UnauthorizedResponse;
 import io.javalin.security.BasicAuthCredentials;
 import net.xmp.mk.groupselection.Participant.Language;
@@ -98,19 +101,25 @@ public final class WebApp {
 	}
 
 	public static Javalin create(final Store store, final String adminPassword) {
+		return create(store, adminPassword, Clock.systemUTC());
+	}
+
+	static Javalin create(final Store store, final String adminPassword, final Clock clock) {
 		final String participantPage = resource("web/index.html");
 		final String presentPage = resource("web/present.html");
 		final String adminPage = resource("web/admin.html");
 		final String css = resource("web/app.css");
 		final String js = resource("web/app.js");
 
+		final LoginLimiter limiter = new LoginLimiter(clock);
 		return Javalin.create(config -> {
 			config.startup.showJavalinBanner = false;
-			registerRoutes(config.routes, store, adminPassword, participantPage, presentPage, adminPage, css, js);
+			registerRoutes(config.routes, store, adminPassword, limiter, participantPage, presentPage, adminPage, css, js);
 		});
 	}
 
 	private static void registerRoutes(final RoutesConfig app, final Store store, final String adminPassword,
+			final LoginLimiter limiter,
 			final String participantPage, final String presentPage, final String adminPage, final String css,
 			final String js) {
 
@@ -119,8 +128,8 @@ public final class WebApp {
 		app.exception(IllegalStateException.class,
 				(e, ctx) -> ctx.status(409).json(Map.of("error", e.getMessage())));
 
-		app.before("/admin", ctx -> requireAdmin(ctx, adminPassword));
-		app.before("/api/admin/*", ctx -> requireAdmin(ctx, adminPassword));
+		app.before("/admin", ctx -> requireAdmin(ctx, adminPassword, limiter));
+		app.before("/api/admin/*", ctx -> requireAdmin(ctx, adminPassword, limiter));
 
 		app.get("/", ctx -> ctx.html(participantPage));
 		// Presenter mode: shows the published groups to everyone, for example on a projector.
@@ -333,14 +342,40 @@ public final class WebApp {
 		return "\"" + safe.replace("\"", "\"\"") + "\"";
 	}
 
-	private static void requireAdmin(final Context ctx, final String adminPassword) {
-		final BasicAuthCredentials credentials = ctx.basicAuthCredentials();
-		if (credentials == null || !ADMIN_USER.equals(credentials.getUsername())
-				|| !MessageDigest.isEqual(credentials.getPassword().getBytes(StandardCharsets.UTF_8),
-						adminPassword.getBytes(StandardCharsets.UTF_8))) {
-			ctx.header("WWW-Authenticate", "Basic realm=\"GroupBuilder admin\", charset=\"UTF-8\"");
-			throw new UnauthorizedResponse();
+	private static void requireAdmin(final Context ctx, final String adminPassword, final LoginLimiter limiter) {
+		final String client = clientAddress(ctx);
+		final Duration wait = limiter.waitTime(client);
+		if (!wait.isZero() && !wait.isNegative()) {
+			ctx.header("Retry-After", String.valueOf(wait.toSeconds() + 1));
+			throw new TooManyRequestsResponse("Too many wrong passwords. Try again in "
+					+ (wait.toMinutes() + 1) + " minutes.");
 		}
+		final BasicAuthCredentials credentials = ctx.basicAuthCredentials();
+		if (credentials != null && ADMIN_USER.equals(credentials.getUsername())
+				&& MessageDigest.isEqual(credentials.getPassword().getBytes(StandardCharsets.UTF_8),
+						adminPassword.getBytes(StandardCharsets.UTF_8))) {
+			limiter.succeeded(client);
+			return;
+		}
+		if (credentials != null) {
+			limiter.failed(client);
+			LOG.warn("Wrong admin password from {}", client);
+		}
+		ctx.header("WWW-Authenticate", "Basic realm=\"GroupBuilder admin\", charset=\"UTF-8\"");
+		throw new UnauthorizedResponse();
+	}
+
+	/**
+	 * The address of the client. Behind Tailscale or Docker, every request comes from the proxy, so the last
+	 * X-Forwarded-For entry is used: the nearest proxy sets it.
+	 */
+	private static String clientAddress(final Context ctx) {
+		final String forwarded = ctx.header("X-Forwarded-For");
+		if (forwarded != null && !forwarded.isBlank()) {
+			final String[] parts = forwarded.split(",");
+			return parts[parts.length - 1].trim();
+		}
+		return ctx.ip();
 	}
 
 	static PublicEvent publicEvent(final EventData event) {

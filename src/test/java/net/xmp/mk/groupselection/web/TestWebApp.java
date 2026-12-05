@@ -106,6 +106,22 @@ public class TestWebApp {
 	}
 
 	@Test
+	public void wrongPasswordsBlockTheClient() throws Exception {
+		final String wrong = "Basic " + Base64.getEncoder().encodeToString("admin:guess".getBytes(StandardCharsets.UTF_8));
+		for (int i = 0; i < LoginLimiter.MAX_FAILURES; i++) {
+			assertThat(call("GET", "/api/admin/state", "Authorization", wrong, null).code()).isEqualTo(401);
+		}
+		assertThat(admin("GET", "/api/admin/state", null).code()).as("even the right password").isEqualTo(429);
+		assertThat(call("GET", "/api/event", null, null, null).code()).as("participants are not blocked")
+				.isEqualTo(200);
+
+		// Behind a proxy, the address from the proxy counts.
+		final HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + app.port() + "/api/admin/state"))
+				.header("Authorization", ADMIN).header("X-Forwarded-For", "203.0.113.7").build();
+		assertThat(http.send(request, BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+	}
+
+	@Test
 	public void participantRegistersAndSavesPreferences() throws Exception {
 		settings(Map.of("topics", List.of("AI", "Climate"), "maxEnemies", 1));
 		admin("POST", "/api/admin/participants", Map.of("names", List.of("Ann", "Bob", "Cid")));

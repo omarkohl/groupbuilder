@@ -110,7 +110,9 @@ Notes:
 - The URL works only while the laptop is on, online, and the container runs.
   Do not let the laptop sleep during the event.
 - With Funnel, the admin page is on the internet. It is protected only by
-  `ADMIN_PASSWORD`. Use a long random password.
+  `ADMIN_PASSWORD`. Use a long random password. After 10 wrong passwords in
+  15 minutes, the app blocks that client for the rest of the 15 minutes. It
+  finds the client in the `X-Forwarded-For` header that Tailscale sets.
 - Tailscale gives HTTPS. The app itself uses plain HTTP on `localhost`.
 
 ## Develop

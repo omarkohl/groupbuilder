@@ -37,6 +37,11 @@ public class Store {
 		return reader.apply(data);
 	}
 
+	/** Returns a deep copy of the state, for long calculations outside the lock. */
+	public synchronized EventData snapshot() {
+		return MAPPER.convertValue(data, EventData.class);
+	}
+
 	/** Modifies the state and persists it. Nothing is persisted if the function throws. */
 	public synchronized <T> T update(final Function<EventData, T> updater) {
 		final EventData copy = MAPPER.convertValue(data, EventData.class);

@@ -289,6 +289,12 @@ textarea.input { min-height: 110px; resize: vertical; }
 .stat { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; }
 .stat b { display: block; font-size: 1.5rem; line-height: 1.2; }
 .stat span { font-size: .82rem; color: var(--muted); }
+.quality { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.quality .stat { padding: 10px 12px; }
+.quality .stat b { font-size: 1.25rem; }
+.stat.good b { color: var(--good); }
+.stat.warn b { color: var(--warn); }
+.stat.bad b { color: var(--bad); }
 .toggles { display: grid; gap: 16px; margin-top: 20px; }
 @media (min-width: 720px) { .toggles { grid-template-columns: 1fr 1fr; } }
 .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }

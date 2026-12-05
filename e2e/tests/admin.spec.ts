@@ -60,7 +60,11 @@ test.describe('admin', () => {
     await expect(page.getByRole('heading', { name: 'Proposal for round 1' })).toBeVisible();
     await expect(page.locator('#proposal .group')).toHaveCount(2);
     await expect(page.locator('#proposal .group .pill.lang')).toHaveCount(2);
+    const quality = page.getByLabel('Quality of the groups');
+    await expect(quality).toContainText('“Avoid” wishes broken');
+    await expect(quality).toContainText('Pairs met before');
     await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeEnabled();
     await expect(page.locator('#proposal .group')).toHaveCount(2);
     await page.getByRole('button', { name: 'Accept round 1' }).click();
     await expect(page.getByRole('heading', { name: 'Round 1' })).toBeVisible();

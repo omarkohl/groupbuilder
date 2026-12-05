@@ -193,13 +193,22 @@ public final class WebApp {
 			release(participant(event, ctx.pathParam("id")), "true".equals(ctx.queryParam("clearAnswers")));
 			return event;
 		})));
-		app.post("/api/admin/proposal", ctx -> ctx.json(store.update(event -> {
-			if (event.participants.isEmpty()) {
+		app.post("/api/admin/proposal", ctx -> {
+			// The search takes some seconds. Do it on a copy, so that other requests do not wait.
+			final EventData snapshot = store.snapshot();
+			if (snapshot.participants.isEmpty()) {
 				throw new IllegalStateException("There are no participants.");
 			}
-			event.proposal = GroupingService.proposeNextRound(event);
-			return event;
-		})));
+			// "Try again" asks for a grouping that differs from the current proposal.
+			final RoundData proposal = GroupingService.proposeNextRound(snapshot, snapshot.proposal);
+			ctx.json(store.update(event -> {
+				if (!GroupingService.sameInput(snapshot, event)) {
+					throw new IllegalStateException("The participants or rounds changed. Please try again.");
+				}
+				event.proposal = proposal;
+				return event;
+			}));
+		});
 		app.delete("/api/admin/proposal", ctx -> ctx.json(store.update(event -> {
 			event.proposal = null;
 			return event;

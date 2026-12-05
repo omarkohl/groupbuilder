@@ -58,7 +58,25 @@ public class EventData {
 
 	public static class RoundData {
 		public List<GroupData> groups = new ArrayList<>();
+		/** Number of broken "Avoid" wishes. */
 		public int conflicts;
+		/** How well the round meets the wishes. Null for rounds made before this was added. */
+		public Quality quality;
+	}
+
+	/** How well a round meets the wishes of its members. */
+	public static class Quality {
+		/** "Avoid" wishes where both people are in the same group. */
+		public int avoidBroken;
+		/** People who want a language and share a group with somebody who wants the other one. */
+		public int languageConflicts;
+		public int togetherMet;
+		public int togetherTotal;
+		/** People who still have a preferred topic, and how many of them got one. */
+		public int topicMet;
+		public int topicTotal;
+		/** Pairs of people who were in the same group in an earlier round. */
+		public int repeatedPairs;
 	}
 
 	/** The language a group speaks. MIXED means members want different languages. */

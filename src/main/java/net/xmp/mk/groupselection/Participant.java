@@ -45,10 +45,15 @@ public class Participant {
 	}
 
 	public void addEnemies(final Collection<Participant> newEnemies) {
-		if (enemies.size() + newEnemies.size() > 3) {
+		addEnemies(newEnemies, 3);
+	}
+
+	/** Adds enemies. If there are more than {@code max} in total, a random selection is kept. */
+	public void addEnemies(final Collection<Participant> newEnemies, final int max) {
+		if (enemies.size() + newEnemies.size() > max) {
 			List<Participant> enemiesToAdd = new ArrayList<>(newEnemies);
 			Collections.shuffle(enemiesToAdd);
-			enemiesToAdd = enemiesToAdd.subList(0, 3 - enemies.size());
+			enemiesToAdd = enemiesToAdd.subList(0, Math.max(0, max - enemies.size()));
 			enemies.addAll(enemiesToAdd);
 		} else {
 			enemies.addAll(newEnemies);
@@ -142,7 +147,28 @@ public class Participant {
 	}
 
 	public void resetRandomNumber() {
-		randomWeight = RandomDoublesSingleton.instance().next();
+		randomize(1);
+	}
+
+	/** Sets a new random weight between 0 and {@code scale}. A larger scale gives more varied groups. */
+	public void randomize(final double scale) {
+		randomWeight = RandomDoublesSingleton.instance().next() * scale;
+	}
+
+	public Language language() {
+		return language;
+	}
+
+	public Set<Participant> friends() {
+		return UnmodifiableSet.unmodifiableSet(friends);
+	}
+
+	public Set<Participant> enemies() {
+		return UnmodifiableSet.unmodifiableSet(enemies);
+	}
+
+	public boolean wasPairedWith(final Participant other) {
+		return alreadyPaired.contains(other);
 	}
 
 	@Override

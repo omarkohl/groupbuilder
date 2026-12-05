@@ -12,6 +12,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import net.xmp.mk.groupselection.Group;
 import net.xmp.mk.groupselection.Participant;
 import net.xmp.mk.groupselection.Participant.Language;
@@ -19,16 +21,44 @@ import net.xmp.mk.groupselection.Selector;
 import net.xmp.mk.groupselection.web.EventData.GroupData;
 import net.xmp.mk.groupselection.web.EventData.GroupLanguage;
 import net.xmp.mk.groupselection.web.EventData.ParticipantData;
+import net.xmp.mk.groupselection.web.EventData.Quality;
 import net.xmp.mk.groupselection.web.EventData.RoundData;
 
 /** Connects the stored event to the grouping algorithm. */
 public final class GroupingService {
+
+	/** Most attempts for one proposal. */
+	static final int ATTEMPTS = 400;
+	/** Stop earlier when the attempts take longer than this. */
+	static final long TIME_BUDGET_MILLIS = 3000;
+
+	/**
+	 * Ranks rounds: fewer broken "Avoid" wishes first, then fewer language conflicts, more met "Together" wishes,
+	 * more preferred topics, and fewer repeated pairs.
+	 */
+	static final Comparator<Quality> BEST_FIRST = Comparator.<Quality>comparingInt(q -> q.avoidBroken)
+			.thenComparingInt(q -> q.languageConflicts).thenComparingInt(q -> -q.togetherMet)
+			.thenComparingInt(q -> -q.topicMet).thenComparingInt(q -> q.repeatedPairs);
+
+	private static final ObjectMapper MAPPER = new ObjectMapper();
 
 	private GroupingService() {
 	}
 
 	/** Makes groups for the round after all accepted rounds. */
 	public static RoundData proposeNextRound(final EventData event) {
+		return proposeNextRound(event, null);
+	}
+
+	/**
+	 * Tries many groupings for the round after all accepted rounds and returns the best one. If {@code other} is
+	 * given, a different grouping is returned when one was found.
+	 */
+	public static RoundData proposeNextRound(final EventData event, final RoundData other) {
+		return proposeNextRound(event, other, ATTEMPTS);
+	}
+
+	static RoundData proposeNextRound(final EventData event, final RoundData other, final int attempts) {
 		final Map<String, Participant> byId = buildParticipants(event);
 		for (final RoundData round : event.rounds) {
 			for (final GroupData group : round.groups) {
@@ -40,11 +70,38 @@ public final class GroupingService {
 		}
 		final Map<Participant, String> idOf = new HashMap<>();
 		byId.forEach((id, p) -> idOf.put(p, id));
+		final Set<Set<String>> otherPartition = other == null ? null : partition(other);
 
 		final Selector selector = new Selector(event.maxGroupSize);
 		selector.addParticipants(byId.values());
+		final long deadline = System.currentTimeMillis() + TIME_BUDGET_MILLIS;
+		RoundData best = null;
+		RoundData same = null; // Used only if every attempt gives the same grouping as "other"
+		for (int attempt = 0; attempt < attempts; attempt++) {
+			if (attempt > 0 && System.currentTimeMillis() > deadline) {
+				break;
+			}
+			// Small random weights only break ties. Larger ones also explore different groupings.
+			final double scale = 1 + attempt % 8;
+			byId.values().forEach(p -> p.randomize(scale));
+			final RoundData candidate = toRound(event, selector.makeGroups(), idOf);
+			if (otherPartition != null && otherPartition.equals(partition(candidate))) {
+				same = candidate;
+			} else if (best == null || BEST_FIRST.compare(candidate.quality, best.quality) < 0) {
+				best = candidate;
+			}
+		}
+		return best != null ? best : same;
+	}
+
+	private static Set<Set<String>> partition(final RoundData round) {
+		return round.groups.stream().map(g -> Set.copyOf(g.members)).collect(Collectors.toSet());
+	}
+
+	private static RoundData toRound(final EventData event, final List<Group> groups,
+			final Map<Participant, String> idOf) {
 		final RoundData result = new RoundData();
-		for (final Group group : selector.makeGroups()) {
+		for (final Group group : groups) {
 			final GroupData data = new GroupData();
 			data.topic = group.topic();
 			data.members = group.participants().stream().sorted(Comparator.comparing(Participant::name))
@@ -53,7 +110,53 @@ public final class GroupingService {
 			result.groups.add(data);
 			result.conflicts += group.mutualEnemiesCount();
 		}
+		result.quality = quality(groups);
 		return result;
+	}
+
+	/** Measures how well the groups meet the wishes. Earlier rounds must already be replayed. */
+	static Quality quality(final List<Group> groups) {
+		final Quality quality = new Quality();
+		for (final Group group : groups) {
+			final Set<Participant> members = group.participants();
+			final boolean german = members.stream().anyMatch(p -> p.language() == Language.GERMAN);
+			final boolean english = members.stream().anyMatch(p -> p.language() == Language.ENGLISH);
+			for (final Participant p : members) {
+				quality.avoidBroken += p.enemyCountInGroup(group);
+				for (final Participant friend : p.friends()) {
+					quality.togetherTotal++;
+					if (members.contains(friend)) {
+						quality.togetherMet++;
+					}
+				}
+				if (german && english && p.language() != Language.BOTH) {
+					quality.languageConflicts++;
+				}
+				if (!p.preferredTopics().isEmpty()) {
+					quality.topicTotal++;
+					if (p.preferredTopics().contains(group.topic())) {
+						quality.topicMet++;
+					}
+				}
+				for (final Participant q : members) {
+					if (p.name().compareTo(q.name()) < 0 && p.wasPairedWith(q)) {
+						quality.repeatedPairs++;
+					}
+				}
+			}
+		}
+		return quality;
+	}
+
+	/** True if both events give the same input to the grouping, so that a proposal for one fits the other. */
+	static boolean sameInput(final EventData a, final EventData b) {
+		return a.maxGroupSize == b.maxGroupSize && a.topics.equals(b.topics)
+				&& groupingInput(a).equals(groupingInput(b)) && MAPPER.valueToTree(a.rounds).equals(MAPPER.valueToTree(b.rounds));
+	}
+
+	private static List<List<Object>> groupingInput(final EventData event) {
+		return event.participants.stream().map(p -> List.<Object>of(p.id, p.name, p.language, p.friends, p.enemies, p.topics))
+				.collect(Collectors.toList());
 	}
 
 	/** Derives the group language from the language that each member wants. */
@@ -91,7 +194,7 @@ public final class GroupingService {
 			participant.addPreferredTopics(
 					data.topics.stream().filter(validTopics::contains).collect(Collectors.toList()));
 			participant.addFriends(resolve(data.friends, byId));
-			participant.addEnemies(resolve(data.enemies, byId));
+			participant.addEnemies(resolve(data.enemies, byId), Integer.MAX_VALUE);
 		}
 		return byId;
 	}

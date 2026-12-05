@@ -201,6 +201,21 @@ function conflictsOf(round) {
 	return pairs;
 }
 
+/** Score tiles of a round. Rounds made before scores existed have none. */
+function qualityTiles(q) {
+	if (!q) return '';
+	const pct = (met, total) => total ? `${met}/${total}` : '–';
+	const tiles = [
+		[q.avoidBroken, '“Avoid” wishes broken', q.avoidBroken ? 'bad' : 'good'],
+		[q.languageConflicts, 'Language conflicts', q.languageConflicts ? 'warn' : 'good'],
+		[pct(q.togetherMet, q.togetherTotal), '“Together” wishes met', ''],
+		[pct(q.topicMet, q.topicTotal), 'Got a preferred topic', ''],
+		[q.repeatedPairs, 'Pairs met before', q.repeatedPairs ? 'warn' : ''],
+	];
+	return `<div class="quality" aria-label="Quality of the groups">${tiles.map(([v, l, c]) =>
+		`<div class="stat ${c}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+}
+
 function groupCards(round, conflictIds = new Set()) {
 	return '<div class="groups">' + round.groups.map((g, i) => `<div class="group">
 		<div class="group-head"><div class="letter">${letter(i)}</div>
@@ -219,7 +234,8 @@ function renderGroups() {
 		const ids = new Set(pairs.flat());
 		parts.push(`<section class="card stack" id="proposal">
 			<div class="card-head" style="margin:0"><div class="step">${next}</div><div><h2>Proposal for round ${next}</h2>
-				<p>Not saved yet. Accept it, or try again for a different result.</p></div></div>
+				<p>The best of many attempts. Not saved yet. Accept it, or try again for a different result.</p></div></div>
+			${qualityTiles(proposal.quality)}
 			${pairs.length
 				? `<div class="notice bad"><span><strong>${pairs.length} “Avoid” wish${pairs.length > 1 ? 'es are' : ' is'} not respected:</strong><br>${pairs.map(([a, b]) => `${esc(nameOf(a))} avoids ${esc(nameOf(b))}`).join('<br>')}</span></div>`
 				: '<div class="notice good"><strong>All “Avoid” wishes are respected.</strong></div>'}
@@ -246,9 +262,10 @@ function renderGroups() {
 		parts.push(`<section class="card stack" data-round="${n}">
 			<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
 				<h2 style="flex:1;white-space:nowrap">Round ${n}</h2>
-				<span class="pill ${pairs ? 'bad' : 'good'}">${pairs ? `${pairs} “Avoid” wish${pairs > 1 ? 'es' : ''} not respected` : 'All wishes respected'}</span>
+				${round.quality ? '' : `<span class="pill ${pairs ? 'bad' : 'good'}">${pairs ? `${pairs} “Avoid” wish${pairs > 1 ? 'es' : ''} not respected` : 'All wishes respected'}</span>`}
 				${n === state.rounds.length ? '<button class="btn sm danger secondary" type="button" data-act="undo">Remove</button>' : ''}
 			</div>
+			${qualityTiles(round.quality)}
 			${groupCards(round)}</section>`);
 	});
 	$('groups').innerHTML = parts.join('');
@@ -325,7 +342,13 @@ document.body.addEventListener('click', async e => {
 			if (await ask({title: `Delete ${p.name}?`, text: 'The answers are deleted too. Wishes of other people about this person are removed.', confirm: 'Delete', danger: true}))
 				act('DELETE', `/api/admin/participants/${p.id}`, undefined, 'Deleted');
 			break;
-		case 'propose': act('POST', '/api/admin/proposal'); break;
+		case 'propose': {
+			// The search takes some seconds.
+			b.disabled = true;
+			b.textContent = 'Searching…';
+			act('POST', '/api/admin/proposal');
+			break;
+		}
 		case 'accept': act('POST', '/api/admin/proposal/accept', undefined, 'Round accepted'); break;
 		case 'discard': act('DELETE', '/api/admin/proposal'); break;
 		case 'undo':

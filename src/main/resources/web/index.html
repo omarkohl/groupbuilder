@@ -389,8 +389,8 @@
 			function renderTopics() {
 				return `<section class="card">
 		<div class="card-head"><div class="step">2</div><div>
-			<h2>${t('Which topics do you prefer?')}</h2>
-			<p>${t('Choose the topics you most want to discuss. If you don’t care, choose none.')}</p></div></div>
+			<h2>${t('Which texts did you read?')}</h2>
+			<p>${t('Choose the texts you read and want to discuss. If you did not prepare, choose only the text you will read now.')}</p></div></div>
 		${
 			event.topics.length
 				? `<div class="chips">${event.topics.map(topic => `<button type="button" class="chip" data-topic="${esc(topic)}" aria-pressed="${draft.topics.has(topic)}"${isOpen() ? '' : ' disabled'}><span class="tick">${icons.check}</span>${esc(topic)}</button>`).join('')}</div>`

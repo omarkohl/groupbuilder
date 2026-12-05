@@ -229,6 +229,68 @@ public class TestGroupingService {
 		assertThat(GroupingService.sameInput(a, b)).isFalse();
 	}
 
+	@Test
+	public void absentPeopleAreLeftOut() {
+		final EventData event = new EventData();
+		event.maxGroupSize = 2;
+		final ParticipantData a = person(event, "A");
+		person(event, "B").absent = true;
+		person(event, "C");
+		a.friends.add("id-B");
+
+		final RoundData round = GroupingService.proposeNextRound(event);
+
+		assertThat(round.groups.stream().flatMap(g -> g.members.stream())).containsExactlyInAnyOrder("id-A", "id-C");
+		assertThat(round.quality.togetherTotal).as("wishes about absent people do not count").isZero();
+	}
+
+	@Test
+	public void lateArrivalJoinsTheBestGroupOfTheLastRound() {
+		final EventData event = new EventData();
+		event.rounds.add(round(List.of("id-A", "id-B"), List.of("id-C", "id-D", "id-E")));
+		event.rounds.add(round(List.of("id-A", "id-B", "id-C"), List.of("id-D", "id-E")));
+		person(event, "A");
+		person(event, "B");
+		person(event, "C");
+		person(event, "D").language = Language.ENGLISH;
+		person(event, "E");
+		final ParticipantData late = person(event, "F");
+		late.language = Language.GERMAN;
+
+		GroupingService.addToLastRound(event, "id-F");
+
+		// The second group is smaller, but there F would break the language wish of D.
+		final RoundData last = event.rounds.get(1);
+		assertThat(last.groups.get(0).members).containsExactly("id-A", "id-B", "id-C", "id-F");
+		assertThat(last.groups.get(0).language).isEqualTo(GroupLanguage.GERMAN);
+		assertThat(last.quality.languageConflicts).isZero();
+		assertThat(event.rounds.get(0).groups.get(0).members).as("earlier rounds stay").hasSize(2);
+	}
+
+	@Test
+	public void lateArrivalPrefersSmallGroup() {
+		final EventData event = new EventData();
+		event.rounds.add(round(List.of("id-A", "id-B", "id-C"), List.of("id-D", "id-E")));
+		for (final String name : List.of("A", "B", "C", "D", "E", "F")) {
+			person(event, name);
+		}
+
+		GroupingService.addToLastRound(event, "id-F");
+
+		assertThat(event.rounds.get(0).groups.get(1).members).containsExactly("id-D", "id-E", "id-F");
+	}
+
+	@SafeVarargs
+	private static RoundData round(final List<String>... groups) {
+		final RoundData round = new RoundData();
+		for (final List<String> members : groups) {
+			final EventData.GroupData group = new EventData.GroupData();
+			group.members.addAll(members);
+			round.groups.add(group);
+		}
+		return round;
+	}
+
 	private static Set<Set<String>> partition(final RoundData round) {
 		return round.groups.stream().map(g -> Set.copyOf(g.members)).collect(Collectors.toSet());
 	}

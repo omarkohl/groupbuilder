@@ -72,6 +72,9 @@ public final class WebApp {
 	public record RenameRequest(String name) {
 	}
 
+	public record PresenceRequest(List<String> ids, boolean here) {
+	}
+
 	private WebApp() {
 	}
 
@@ -189,6 +192,24 @@ public final class WebApp {
 			}
 			return event;
 		})));
+		app.put("/api/admin/presence", ctx -> {
+			final PresenceRequest request = ctx.bodyAsClass(PresenceRequest.class);
+			ctx.json(store.update(event -> {
+				for (final String id : request.ids() == null ? List.<String>of() : request.ids()) {
+					participant(event, id).absent = !request.here();
+					if (!request.here() && event.proposal != null) {
+						event.proposal.groups.forEach(g -> g.members.remove(id));
+					}
+				}
+				return event;
+			}));
+		});
+		app.post("/api/admin/participants/{id}/late", ctx -> ctx.json(store.update(event -> {
+			final ParticipantData participant = participant(event, ctx.pathParam("id"));
+			participant.absent = false;
+			GroupingService.addToLastRound(event, participant.id);
+			return event;
+		})));
 		app.post("/api/admin/participants/{id}/release", ctx -> ctx.json(store.update(event -> {
 			release(participant(event, ctx.pathParam("id")), "true".equals(ctx.queryParam("clearAnswers")));
 			return event;
@@ -196,8 +217,8 @@ public final class WebApp {
 		app.post("/api/admin/proposal", ctx -> {
 			// The search takes some seconds. Do it on a copy, so that other requests do not wait.
 			final EventData snapshot = store.snapshot();
-			if (snapshot.participants.isEmpty()) {
-				throw new IllegalStateException("There are no participants.");
+			if (snapshot.participants.stream().allMatch(p -> p.absent)) {
+				throw new IllegalStateException("Nobody is here.");
 			}
 			// "Try again" asks for a grouping that differs from the current proposal.
 			final RoundData proposal = GroupingService.proposeNextRound(snapshot, snapshot.proposal);

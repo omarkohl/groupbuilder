@@ -54,6 +54,8 @@ public class EventData {
 		public List<String> enemies = new ArrayList<>();
 		public List<String> topics = new ArrayList<>();
 		public Language language = Language.BOTH;
+		/** Not at the event. Absent people are not put in new groups. */
+		public boolean absent;
 	}
 
 	public static class RoundData {

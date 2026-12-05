@@ -26,10 +26,15 @@ Workflow:
    "Not …? Free this name" (this deletes the answers), or the admin uses
    "Free name" in the menu of the participant.
 3. Turn off "Form open" to freeze the answers.
-4. Groups → "Make groups". Broken "Avoid" wishes are shown. Click "Try again"
-   until you are satisfied, then "Accept". Repeat for more rounds. Later rounds
-   avoid repeated pairs and used topics.
-5. Turn on "Groups visible". Each participant sees their own group. To show
+4. At the event, uncheck "Here" for people who did not come (Participants).
+   They are left out of new groups. A person who comes late can be added to
+   the current round (menu → "Add to round N").
+5. Groups → "Make groups". The server tries many groupings and shows the best
+   one with a score (broken "Avoid" wishes, language conflicts, met "Together"
+   wishes, preferred topics, pairs that met before). Click "Try again" for a
+   different one, then "Accept". Repeat for more rounds. Later rounds avoid
+   repeated pairs and used topics.
+6. Turn on "Groups visible". Each participant sees their own group. To show
    all groups on a projector, open `/present` ("Present" on the admin page).
    Use the arrow keys to change the round, and `f` for full screen.
 

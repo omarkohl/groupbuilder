@@ -21,7 +21,7 @@
 <main class="wrap wide stack" style="padding-top:20px;padding-bottom:64px">
 	<section class="card">
 		<div class="stats">
-			<div class="stat"><b id="statPeople">–</b><span>Participants</span></div>
+			<div class="stat"><b id="statPeople">–</b><span id="statPeopleLabel">Participants</span></div>
 			<div class="stat"><b id="statAnswered">–</b><span>Answered</span></div>
 			<div class="stat"><b id="statRounds">–</b><span>Rounds</span></div>
 		</div>
@@ -48,7 +48,13 @@
 				<option value="answered">Answered</option>
 				<option value="open">Not answered</option>
 				<option value="free">Name not picked</option>
+				<option value="absent">Not here</option>
 			</select>
+			<details class="menu"><summary class="btn secondary" aria-label="Who is here">Here…</summary>
+				<div class="menu-list">
+					<button type="button" data-act="allHere">Mark everyone as here</button>
+					<button type="button" data-act="unansweredAway">Mark people who have not answered as not here</button>
+				</div></details>
 			<button class="btn" type="button" data-act="add">Add names</button>
 		</div>
 		<ul class="plist" id="participants"></ul>
@@ -130,7 +136,9 @@ function settingsBody(overrides = {}) {
 function render() {
 	const answered = state.participants.filter(p => p.submitted).length;
 	$('eventTitle').textContent = state.title;
+	const absent = state.participants.filter(p => p.absent).length;
 	$('statPeople').textContent = state.participants.length;
+	$('statPeopleLabel').textContent = absent ? `Participants · ${state.participants.length - absent} here` : 'Participants';
 	$('statAnswered').textContent = answered;
 	$('statRounds').textContent = state.rounds.length;
 	$('tabPeople').textContent = state.participants.length || '';
@@ -164,7 +172,7 @@ function renderParticipants() {
 	const q = $('search').value;
 	const filter = $('filter').value;
 	const list = state.participants.filter(p => matches(p.name, q) && (
-		filter === 'all' || (filter === 'answered' && p.submitted) || (filter === 'open' && !p.submitted) || (filter === 'free' && !p.token)));
+		filter === 'all' || (filter === 'answered' && p.submitted) || (filter === 'open' && !p.submitted) || (filter === 'free' && !p.token) || (filter === 'absent' && p.absent)));
 	const names = ids => ids.map(nameOf).map(esc).join(', ');
 	$('participants').innerHTML = list.map(p => {
 		const status = p.submitted ? '<span class="pill good">Answered</span>'
@@ -175,11 +183,16 @@ function renderParticipants() {
 			if (p.friends.length) details.push(`<span><b>Together:</b> ${names(p.friends)}</span>`);
 			if (p.enemies.length) details.push(`<span><b>Avoid:</b> ${names(p.enemies)}</span>`);
 		}
-		return `<li data-participant="${esc(p.name)}">${avatar(p.name)}
-			<div class="main"><div class="line1"><span class="name">${esc(p.name)}</span>${status}</div>
+		const last = state.rounds[state.rounds.length - 1];
+		const late = last && !p.absent && !last.groups.some(g => g.members.includes(p.id));
+		return `<li data-participant="${esc(p.name)}"${p.absent ? ' class="absent"' : ''}>${avatar(p.name)}
+			<div class="main"><div class="line1"><span class="name">${esc(p.name)}</span>${status}
+				${late ? `<span class="pill accent">Not in round ${state.rounds.length}</span>` : ''}</div>
 				${details.length ? `<div class="details">${details.join('')}</div>` : ''}</div>
+			<label class="here" title="At the event"><input type="checkbox" data-here="${p.id}"${p.absent ? '' : ' checked'} aria-label="${esc(p.name)} is here"><span>Here</span></label>
 			<details class="menu"><summary class="btn sm ghost" aria-label="Actions for ${esc(p.name)}">${icons.dots}</summary>
 				<div class="menu-list">
+					${late ? `<button type="button" data-act="late" data-id="${p.id}">Add to round ${state.rounds.length}</button>` : ''}
 					${p.token ? `<button type="button" data-act="link" data-id="${p.id}">Copy personal link</button>
 					<button type="button" data-act="release" data-id="${p.id}">Free name</button>` : ''}
 					<button type="button" data-act="rename" data-id="${p.id}">Rename</button>
@@ -245,15 +258,18 @@ function renderGroups() {
 				<button class="btn ghost" type="button" data-act="discard">Discard</button></div>
 		</section>`);
 	} else {
-		const unanswered = state.participants.filter(p => !p.submitted).length;
+		const here = state.participants.filter(p => !p.absent);
+		const unanswered = here.filter(p => !p.submitted).length;
+		const absent = state.participants.length - here.length;
 		const warnings = [];
 		if (state.phase === 'OPEN') warnings.push('The form is still open. People can still change their answers.');
-		if (unanswered) warnings.push(`${unanswered} ${unanswered === 1 ? 'person has' : 'people have'} not answered. They are put in groups without wishes. Delete them first if they do not take part.`);
+		if (unanswered) warnings.push(`${unanswered} ${unanswered === 1 ? 'person has' : 'people have'} not answered. They are put in groups without wishes. In Participants, mark them as not here if they do not take part.`);
+		const info = absent ? `<div class="notice">${absent} ${absent === 1 ? 'person is' : 'people are'} marked as not here and ${absent === 1 ? 'is' : 'are'} left out.</div>` : '';
 		parts.push(`<section class="card stack">
 			<div class="card-head" style="margin:0"><div class="step">${next}</div><div><h2>Make groups for round ${next}</h2>
 				<p>Groups have at most ${state.maxGroupSize} people.${state.rounds.length ? ' People who were together before, and topics that were used before, are avoided.' : ''}</p></div></div>
-			${warnings.map(w => `<div class="notice warn">${esc(w)}</div>`).join('')}
-			<div class="btn-row"><button class="btn" type="button" data-act="propose"${state.participants.length ? '' : ' disabled'}>Make groups</button></div>
+			${warnings.map(w => `<div class="notice warn">${esc(w)}</div>`).join('')}${info}
+			<div class="btn-row"><button class="btn" type="button" data-act="propose"${here.length ? '' : ' disabled'}>Make groups</button></div>
 		</section>`);
 	}
 	state.rounds.slice().reverse().forEach((round, i) => {
@@ -300,6 +316,10 @@ $('published').addEventListener('change', async e => {
 
 $('search').addEventListener('input', renderParticipants);
 $('filter').addEventListener('change', renderParticipants);
+$('participants').addEventListener('change', e => {
+	const id = e.target.dataset.here;
+	if (id) act('PUT', '/api/admin/presence', {ids: [id], here: e.target.checked});
+});
 
 // Only one action menu is open at a time. A click outside closes it.
 document.addEventListener('toggle', e => {
@@ -347,6 +367,13 @@ document.body.addEventListener('click', async e => {
 			b.disabled = true;
 			b.textContent = 'Searching…';
 			act('POST', '/api/admin/proposal');
+			break;
+		}
+		case 'late': act('POST', `/api/admin/participants/${p.id}/late`, undefined, `${p.name} was added to round ${state.rounds.length}`); break;
+		case 'allHere': act('PUT', '/api/admin/presence', {ids: state.participants.map(x => x.id), here: true}, 'Everyone is here'); break;
+		case 'unansweredAway': {
+			const ids = state.participants.filter(x => !x.submitted).map(x => x.id);
+			act('PUT', '/api/admin/presence', {ids, here: false}, `${ids.length} marked as not here`);
 			break;
 		}
 		case 'accept': act('POST', '/api/admin/proposal/accept', undefined, 'Round accepted'); break;

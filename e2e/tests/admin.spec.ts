@@ -147,4 +147,44 @@ test.describe('admin', () => {
     await expect(page.locator('#statPeople')).toHaveText('0');
     await expect(page.getByLabel('Title')).toHaveValue('Group Selection');
   });
+
+  test('leaves out people who are not here and adds a late person', async ({ browser, request }, testInfo) => {
+    await admin.reset({ maxGroupSize: 2 }, ['Ann', 'Bob', 'Cid', 'Dan', 'Eve']);
+    await admin.settings({ maxGroupSize: 2, phase: 'CLOSED' });
+    const page = await adminPage(browser, testInfo);
+    await page.goto('/admin');
+
+    await page.getByLabel('Dan is here').uncheck();
+    await expect(page.getByText('Participants · 4 here')).toBeVisible();
+    await page.locator('#filter').selectOption('absent');
+    await expect(page.locator('#participants > li')).toHaveCount(1);
+    await page.locator('#filter').selectOption('all');
+
+    await page.getByRole('tab', { name: /Groups/ }).click();
+    await expect(page.getByText('1 person is marked as not here and is left out.')).toBeVisible();
+    await page.getByRole('button', { name: 'Make groups' }).click();
+    await expect(page.locator('#proposal .members li')).toHaveCount(4);
+    await expect(page.locator('#proposal')).not.toContainText('Dan');
+    await page.getByRole('button', { name: 'Accept round 1' }).click();
+
+    // Dan comes late.
+    await page.getByRole('tab', { name: /Participants/ }).click();
+    await page.getByLabel('Dan is here').check();
+    await expect(page.locator('li[data-participant="Dan"]')).toContainText('Not in round 1');
+    await page.getByLabel('Actions for Dan').click();
+    await page.getByRole('button', { name: 'Add to round 1' }).click();
+    await expect(page.getByText('Dan was added to round 1')).toBeVisible();
+    await expect(page.locator('li[data-participant="Dan"]')).not.toContainText('Not in round 1');
+    await page.getByRole('tab', { name: /Groups/ }).click();
+    await expect(page.locator('[data-round="1"]')).toContainText('Dan');
+
+    // Bulk actions
+    await page.getByRole('tab', { name: /Participants/ }).click();
+    await page.getByLabel('Who is here').click();
+    await page.getByRole('button', { name: 'Mark people who have not answered as not here' }).click();
+    await expect(page.getByText('Participants · 0 here')).toBeVisible();
+    await page.getByLabel('Who is here').click();
+    await page.getByRole('button', { name: 'Mark everyone as here' }).click();
+    await expect(page.locator('#statPeopleLabel')).toHaveText('Participants');
+  });
 });

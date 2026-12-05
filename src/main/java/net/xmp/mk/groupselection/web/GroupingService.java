@@ -60,14 +60,7 @@ public final class GroupingService {
 
 	static RoundData proposeNextRound(final EventData event, final RoundData other, final int attempts) {
 		final Map<String, Participant> byId = buildParticipants(event);
-		for (final RoundData round : event.rounds) {
-			for (final GroupData group : round.groups) {
-				final List<Participant> members = group.members.stream().map(byId::get).filter(Objects::nonNull)
-						.collect(Collectors.toList());
-				final Group done = new Group(members, group.topic);
-				members.forEach(m -> m.accountForGroupParticipation(done));
-			}
-		}
+		replay(byId, event.rounds);
 		final Map<Participant, String> idOf = new HashMap<>();
 		byId.forEach((id, p) -> idOf.put(p, id));
 		final Set<Set<String>> otherPartition = other == null ? null : partition(other);
@@ -92,6 +85,69 @@ public final class GroupingService {
 			}
 		}
 		return best != null ? best : same;
+	}
+
+	/** Tells the participants about the groups they were in. */
+	private static void replay(final Map<String, Participant> byId, final List<RoundData> rounds) {
+		for (final RoundData round : rounds) {
+			for (final GroupData group : round.groups) {
+				final List<Participant> members = group.members.stream().map(byId::get).filter(Objects::nonNull)
+						.collect(Collectors.toList());
+				final Group done = new Group(members, group.topic);
+				members.forEach(m -> m.accountForGroupParticipation(done));
+			}
+		}
+	}
+
+	/**
+	 * Puts a person who came late into a group of the last round. The best group has no broken "Avoid" wish, no
+	 * language conflict and few members.
+	 */
+	public static void addToLastRound(final EventData event, final String id) {
+		if (event.rounds.isEmpty()) {
+			throw new IllegalStateException("There is no round yet.");
+		}
+		final RoundData last = event.rounds.get(event.rounds.size() - 1);
+		if (last.groups.stream().anyMatch(g -> g.members.contains(id))) {
+			throw new IllegalStateException("This person is already in a group of the last round.");
+		}
+		final Map<String, Participant> byId = buildParticipants(event);
+		final List<RoundData> earlier = event.rounds.subList(0, event.rounds.size() - 1);
+		replay(byId, earlier);
+		final Participant person = byId.get(id);
+		if (person == null) {
+			throw new IllegalStateException("This person is marked as not here.");
+		}
+		final Comparator<Quality> order = Comparator.<Quality>comparingInt(q -> q.avoidBroken)
+				.thenComparingInt(q -> q.languageConflicts);
+		GroupData bestGroup = null;
+		Quality bestQuality = null;
+		for (final GroupData group : last.groups) {
+			final List<Participant> members = new ArrayList<>(members(group, byId));
+			members.add(person);
+			final Quality quality = quality(List.of(new Group(members, group.topic)));
+			final int cmp = bestQuality == null ? -1 : order.compare(quality, bestQuality);
+			if (cmp < 0 || cmp == 0 && group.members.size() < bestGroup.members.size()) {
+				bestGroup = group;
+				bestQuality = quality;
+			}
+		}
+		bestGroup.members.add(id);
+		bestGroup.members.sort(Comparator.comparing(m -> event.participantById(m).map(p -> p.name).orElse("")));
+		bestGroup.language = languageOf(event, bestGroup.members);
+		rescore(last, byId);
+	}
+
+	/** Recalculates the score of a round. Earlier rounds must already be replayed. */
+	private static void rescore(final RoundData round, final Map<String, Participant> byId) {
+		final List<Group> groups = round.groups.stream().map(g -> new Group(members(g, byId), g.topic))
+				.collect(Collectors.toList());
+		round.quality = quality(groups);
+		round.conflicts = round.quality.avoidBroken;
+	}
+
+	private static List<Participant> members(final GroupData group, final Map<String, Participant> byId) {
+		return group.members.stream().map(byId::get).filter(Objects::nonNull).collect(Collectors.toList());
 	}
 
 	private static Set<Set<String>> partition(final RoundData round) {
@@ -155,7 +211,8 @@ public final class GroupingService {
 	}
 
 	private static List<List<Object>> groupingInput(final EventData event) {
-		return event.participants.stream().map(p -> List.<Object>of(p.id, p.name, p.language, p.friends, p.enemies, p.topics))
+		return event.participants.stream()
+				.map(p -> List.<Object>of(p.id, p.name, p.language, p.friends, p.enemies, p.topics, p.absent))
 				.collect(Collectors.toList());
 	}
 
@@ -183,12 +240,15 @@ public final class GroupingService {
 	}
 
 	private static Map<String, Participant> buildParticipants(final EventData event) {
+		// Only people who are here. Wishes about absent people do not count.
+		final List<ParticipantData> present = event.participants.stream().filter(p -> !p.absent)
+				.collect(Collectors.toList());
 		final Map<String, Participant> byId = new LinkedHashMap<>();
-		for (final ParticipantData data : event.participants) {
+		for (final ParticipantData data : present) {
 			byId.put(data.id, new Participant(data.name));
 		}
 		final Set<String> validTopics = new HashSet<>(event.topics);
-		for (final ParticipantData data : event.participants) {
+		for (final ParticipantData data : present) {
 			final Participant participant = byId.get(data.id);
 			participant.setLanguage(data.language);
 			participant.addPreferredTopics(

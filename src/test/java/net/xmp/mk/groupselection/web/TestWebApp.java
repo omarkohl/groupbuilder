@@ -223,6 +223,26 @@ public class TestWebApp {
 	}
 
 	@Test
+	public void absentPeopleAreNotGroupedAndCanJoinLate() throws Exception {
+		for (final String name : List.of("Ann", "Bob", "Cid", "Dan")) {
+			register(name);
+		}
+		settings(Map.of("maxGroupSize", 2, "phase", "CLOSED"));
+		final String dan = idOf(admin("GET", "/api/admin/state", null).json(), "Dan");
+
+		JsonNode state = admin("PUT", "/api/admin/presence", Map.of("ids", List.of(dan), "here", false)).json();
+		assertThat(state.get("participants").get(3).get("absent").asBoolean()).isTrue();
+		admin("POST", "/api/admin/proposal", null);
+		state = admin("POST", "/api/admin/proposal/accept", null).json();
+		assertThat(state.get("rounds").get(0).toString()).doesNotContain(dan);
+
+		state = admin("POST", "/api/admin/participants/" + dan + "/late", null).json();
+		assertThat(state.get("rounds").get(0).toString()).contains(dan);
+		assertThat(state.get("participants").get(3).get("absent").asBoolean()).isFalse();
+		assertThat(admin("POST", "/api/admin/participants/" + dan + "/late", null).code()).isEqualTo(409);
+	}
+
+	@Test
 	public void stateSurvivesRestart() throws Exception {
 		register("Ann");
 		final String name = new Store(dataFile).read(e -> e.participants.get(0).name);

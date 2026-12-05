@@ -307,6 +307,9 @@ textarea.input { min-height: 110px; resize: vertical; }
 .plist .name { font-weight: 600; }
 .plist .details { font-size: .85rem; color: var(--muted); margin-top: 4px; display: grid; gap: 2px; }
 .plist .details b { color: var(--fg); font-weight: 600; }
+.plist > li.absent > .avatar, .plist > li.absent .main { opacity: .5; }
+.plist .here { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--muted); padding: 6px 4px; cursor: pointer; white-space: nowrap; }
+.plist .here input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; cursor: pointer; }
 
 @media (max-width: 560px) {
 	.hide-sm { display: none; }

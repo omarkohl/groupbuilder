@@ -333,6 +333,16 @@ public class TestWebApp {
 	}
 
 	@Test
+	public void errorsFollowTheLanguageOfThePage() throws Exception {
+		register("Ann");
+		final Res german = call("POST", "/api/register", "X-Lang", "de", Map.of("name", "Ann"));
+		assertThat(german.code()).isEqualTo(409);
+		assertThat(german.json().get("error").asText()).startsWith("„Ann“ ist schon vergeben.");
+		assertThat(user("POST", "/api/register", null, Map.of("name", "Ann")).json().get("error").asText())
+				.startsWith("“Ann” is already taken.");
+	}
+
+	@Test
 	public void stateSurvivesRestart() throws Exception {
 		register("Ann");
 		final String name = new Store(dataFile).read(e -> e.participants.get(0).name);

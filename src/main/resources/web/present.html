@@ -11,19 +11,23 @@
 <body class="present">
 <header class="present-head">
 	<div>
-		<p class="eyebrow" id="roundLabel">Groups</p>
+		<p class="eyebrow" id="roundLabel" data-i18n="Groups">Groups</p>
 		<h1 id="title">&nbsp;</h1>
 	</div>
-	<nav class="present-nav" aria-label="Rounds">
-		<button class="btn secondary" type="button" id="prev" aria-label="Previous round" hidden>‹</button>
-		<button class="btn secondary" type="button" id="next" aria-label="Next round" hidden>›</button>
-		<button class="btn secondary" type="button" id="fullscreen">Full screen</button>
+	<nav class="present-nav" data-i18n-aria-label="Rounds" aria-label="Rounds">
+		<span id="langSwitch"></span>
+		<button class="btn secondary" type="button" id="prev" data-i18n-aria-label="Previous round" aria-label="Previous round" hidden>‹</button>
+		<button class="btn secondary" type="button" id="next" data-i18n-aria-label="Next round" aria-label="Next round" hidden>›</button>
+		<button class="btn secondary" type="button" id="fullscreen" data-i18n="Full screen">Full screen</button>
 	</nav>
 </header>
 <main id="app" aria-live="polite"></main>
+<script src="/de.js"></script>
 <script src="/app.js"></script>
 <script>
-const {esc, avatar, letter, groupLanguage} = GB;
+const {t, esc, avatar, letter} = GB;
+GB.translatePage();
+document.getElementById('langSwitch').innerHTML = GB.langSwitch();
 let event = null;
 let round = -1;       // Index of the shown round
 let followLast = true; // Jump to a new round when it is published
@@ -41,21 +45,21 @@ async function load() {
 }
 
 function render() {
-	document.getElementById('title').textContent = event.title || 'Groups';
-	document.title = `${event.title || 'Groups'} · Groups`;
+	document.getElementById('title').textContent = event.title || t('Groups');
+	document.title = `${event.title || t('Groups')} · ${t('Groups')}`;
 	const rounds = event.results ?? [];
 	const many = rounds.length > 1;
 	document.getElementById('prev').hidden = !many;
 	document.getElementById('next').hidden = !many;
 	document.getElementById('prev').disabled = round <= 0;
 	document.getElementById('next').disabled = round >= rounds.length - 1;
-	document.getElementById('roundLabel').textContent = many ? `Round ${round + 1} of ${rounds.length}` : 'Groups';
+	document.getElementById('roundLabel').textContent = many ? t('Round {n} of {total}', {n: round + 1, total: rounds.length}) : t('Groups');
 
 	const html = round < 0 ? waitScreen()
 		: `<div class="present-groups" style="--n:${rounds[round].length}">${rounds[round].map((g, i) => `
-			<section class="present-group" aria-label="Group ${letter(i)}">
+			<section class="present-group" aria-label="${t('Group {letter}', {letter: letter(i)})}">
 				<div class="group-head"><div class="letter">${letter(i)}</div>
-					<div><div class="topic">${g.topic ? esc(g.topic) : 'No topic suggestion'}</div>
+					<div><div class="topic">${g.topic ? esc(g.topic) : t('No topic suggestion')}</div>
 					<div class="group-lang">${GB.groupBadges(g.language, g.location)}</div></div></div>
 				<ul class="members">${g.members.map(m => `<li>${avatar(m.name)}<span>${esc(m.name)}</span></li>`).join('')}</ul>
 			</section>`).join('')}</div>`;
@@ -70,15 +74,15 @@ function waitScreen() {
 	const joined = event.participants.filter(p => p.claimed).length;
 	if (event.phase !== 'OPEN') {
 		return `<div class="present-wait"><div class="spinner" aria-hidden="true"></div>
-			<h2>The groups will appear here soon.</h2><p>This page updates automatically.</p></div>`;
+			<h2>${t('The groups will appear here soon.')}</h2><p>${t('This page updates automatically.')}</p></div>`;
 	}
 	const url = GB.baseUrl(event) + '/';
 	return `<div class="present-join">
-		<img class="qr" src="/qr.svg?text=${encodeURIComponent(url)}" alt="QR code for ${esc(url)}">
-		<div><h2>Scan to join</h2>
-			<p>Or open <strong class="url">${esc(url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</strong></p>
-			<p class="joined"><b>${joined}</b> ${joined === 1 ? 'person has' : 'people have'} joined</p>
-			<p class="muted">The groups appear here when they are ready.</p></div></div>`;
+		<img class="qr" src="/qr.svg?text=${encodeURIComponent(url)}" alt="${t('QR code for {url}', {url: esc(url)})}">
+		<div><h2>${t('Scan to join')}</h2>
+			<p>${t('Or open {url}', {url: `<strong class="url">${esc(url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</strong>`})}</p>
+			<p class="joined">${joined === 1 ? t('{n} person has joined', {n: '<b>1</b>'}) : t('{n} people have joined', {n: `<b>${joined}</b>`})}</p>
+			<p class="muted">${t('The groups appear here when they are ready.')}</p></div></div>`;
 }
 
 function go(delta) {
@@ -95,7 +99,7 @@ fullscreen.hidden = !document.fullscreenEnabled;
 fullscreen.addEventListener('click', () => document.fullscreenElement
 	? document.exitFullscreen() : document.documentElement.requestFullscreen());
 document.addEventListener('fullscreenchange', () =>
-	fullscreen.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen');
+	fullscreen.textContent = document.fullscreenElement ? t('Exit full screen') : t('Full screen'));
 document.addEventListener('keydown', e => {
 	if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(-1);
 	else if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') go(1);

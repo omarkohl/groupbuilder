@@ -44,6 +44,10 @@ Data: Settings → "Download backup" saves everything in one JSON file.
 settings, and deletes answers and groups. In Groups, "Download as CSV" and
 "Print" export the groups.
 
+All pages are in English and German. The browser language decides; the
+EN/DE switch changes it. German texts are in
+`src/main/resources/web/de.js`; a unit test checks that every text has one.
+
 All pages work on mobile and desktop, and update automatically.
 
 Configuration (environment variables):

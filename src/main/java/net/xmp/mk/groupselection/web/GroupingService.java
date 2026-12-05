@@ -105,18 +105,18 @@ public final class GroupingService {
 	 */
 	public static void addToLastRound(final EventData event, final String id) {
 		if (event.rounds.isEmpty()) {
-			throw new IllegalStateException("There is no round yet.");
+			throw UserError.conflict("There is no round yet.");
 		}
 		final RoundData last = event.rounds.get(event.rounds.size() - 1);
 		if (last.groups.stream().anyMatch(g -> g.members.contains(id))) {
-			throw new IllegalStateException("This person is already in a group of the last round.");
+			throw UserError.conflict("This person is already in a group of the last round.");
 		}
 		final Map<String, Participant> byId = buildParticipants(event);
 		final List<RoundData> earlier = event.rounds.subList(0, event.rounds.size() - 1);
 		replay(byId, earlier);
 		final Participant person = byId.get(id);
 		if (person == null) {
-			throw new IllegalStateException("This person is marked as not here.");
+			throw UserError.conflict("This person is marked as not here.");
 		}
 		final Comparator<Quality> order = Comparator.<Quality>comparingInt(q -> q.avoidBroken)
 				.thenComparingInt(q -> q.languageConflicts);

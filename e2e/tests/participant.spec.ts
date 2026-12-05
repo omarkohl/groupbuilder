@@ -45,7 +45,7 @@ test.describe('participant', () => {
     await page.getByRole('button', { name: 'Together with Bob' }).click();
     await page.getByRole('button', { name: 'Avoid Cid' }).click();
     await page.getByRole('button', { name: 'AI safety' }).click();
-    await page.getByRole('button', { name: 'English' }).click();
+    await page.getByRole('button', { name: 'English', exact: true }).click();
     await expect(page.getByText('You have unsaved changes')).toBeVisible();
     await expect(page.locator('#counters')).toContainText('Together: 1');
     await expect(page.locator('#counters')).toContainText('Avoid: 1 / 3');
@@ -58,7 +58,7 @@ test.describe('participant', () => {
     await expect(page.getByRole('button', { name: 'Together with Bob' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: 'Avoid Cid' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: 'AI safety' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'English', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
     const zoe = (await admin.state()).participants.find((p: { name: string }) => p.name === 'Zoe');
     expect(zoe).toMatchObject({ submitted: true, language: 'ENGLISH', topics: ['AI safety'] });
@@ -70,7 +70,7 @@ test.describe('participant', () => {
     await page.goto('/');
     await page.getByPlaceholder('Your name').fill('ann');
     await page.getByRole('button', { name: 'Join' }).click();
-    await expect(page.getByText('"Ann" is already taken.', { exact: false })).toBeVisible();
+    await expect(page.getByText('“Ann” is already taken.', { exact: false })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Who are you?' })).toBeVisible();
   });
 

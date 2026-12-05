@@ -76,6 +76,13 @@ a { color: var(--accent); }
 
 /* Hero header */
 .hero { background: var(--hero); color: #fff; padding: 36px 0 64px; }
+.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* Language switch: EN | DE */
+.lang-switch { display: inline-flex; border-radius: 999px; padding: 2px; gap: 2px; background: rgba(127, 127, 127, .16); }
+.lang-switch button { border: 0; background: transparent; color: inherit; font: inherit; font-size: .75rem; font-weight: 700; letter-spacing: .04em; padding: 4px 10px; border-radius: 999px; cursor: pointer; opacity: .75; min-height: 28px; }
+.lang-switch button[aria-pressed="true"] { background: var(--surface); color: var(--accent); opacity: 1; }
+.hero .lang-switch, .present-head .lang-switch { background: rgba(255, 255, 255, .18); }
+.hero .lang-switch button[aria-pressed="true"], .present-head .lang-switch button[aria-pressed="true"] { background: #fff; color: #4636c4; }
 .hero .eyebrow { font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
 .hero h1 { font-size: clamp(1.6rem, 5vw, 2.2rem); margin-top: 6px; }
 .hero p.lead { margin-top: 8px; opacity: .92; max-width: 60ch; white-space: pre-line; }
@@ -289,6 +296,7 @@ textarea.input { min-height: 110px; resize: vertical; }
 .brand { font-weight: 800; display: flex; align-items: center; gap: 8px; }
 .brand .logo { width: 28px; height: 28px; border-radius: 8px; background: var(--hero); }
 .topbar .event { color: var(--muted); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar .btn { gap: .3em; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .stat { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; }
 .stat b { display: block; font-size: 1.5rem; line-height: 1.2; }

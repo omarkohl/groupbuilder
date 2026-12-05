@@ -10,53 +10,54 @@
 <body>
 <header class="topbar">
 	<div class="wrap wide">
-		<span class="brand"><span class="logo"></span>Admin</span>
+		<span class="brand"><span class="logo"></span><span data-i18n="Admin">Admin</span></span>
 		<span class="event" id="eventTitle"></span>
-		<button class="btn sm secondary" type="button" data-act="copyPublic">Copy <span class="hide-sm">participant</span> link</button>
-		<a class="btn sm secondary" href="/" target="_blank" rel="noopener">Open</a>
-		<a class="btn sm secondary" href="/present" target="_blank" rel="noopener">Present</a>
+		<span id="langSwitch"></span>
+		<button class="btn sm secondary" type="button" data-act="copyPublic" data-i18n='Copy <span class="hide-sm">participant</span> link'>Copy <span class="hide-sm">participant</span> link</button>
+		<a class="btn sm secondary" href="/" target="_blank" rel="noopener" data-i18n="Open">Open</a>
+		<a class="btn sm secondary" href="/present" target="_blank" rel="noopener" data-i18n="Present">Present</a>
 	</div>
 </header>
 
 <main class="wrap wide stack" style="padding-top:20px;padding-bottom:64px">
 	<section class="card">
 		<div class="stats">
-			<div class="stat"><b id="statPeople">–</b><span id="statPeopleLabel">Participants</span></div>
-			<div class="stat"><b id="statAnswered">–</b><span>Answered</span></div>
-			<div class="stat"><b id="statRounds">–</b><span>Rounds</span></div>
+			<div class="stat"><b id="statPeople">–</b><span id="statPeopleLabel" data-i18n="Participants">Participants</span></div>
+			<div class="stat"><b id="statAnswered">–</b><span data-i18n="Answered">Answered</span></div>
+			<div class="stat"><b id="statRounds">–</b><span data-i18n="Rounds">Rounds</span></div>
 		</div>
 		<div class="toggles">
 			<label class="switch"><input type="checkbox" id="open"><span class="track"></span>
-				<span><strong>Form open</strong><small>People can join and change their answers</small></span></label>
+				<span><strong data-i18n="Form open">Form open</strong><small data-i18n="People can join and change their answers">People can join and change their answers</small></span></label>
 			<label class="switch"><input type="checkbox" id="published"><span class="track"></span>
-				<span><strong>Groups visible</strong><small>Participants and the <a href="/present" target="_blank" rel="noopener">presenter page</a> show the accepted rounds</small></span></label>
+				<span><strong data-i18n="Groups visible">Groups visible</strong><small data-i18n='Participants and the <a href="/present" target="_blank" rel="noopener">presenter page</a> show the accepted rounds'>Participants and the <a href="/present" target="_blank" rel="noopener">presenter page</a> show the accepted rounds</small></span></label>
 		</div>
-		<div class="notice warn" id="baseUrlHint" style="margin-top:20px" hidden><span>You opened this page at <b>localhost</b>. Other people cannot use links with this address. Set the <a href="#settings">public address</a> in Settings.</span></div>
+		<div class="notice warn" id="baseUrlHint" style="margin-top:20px" hidden><span data-i18n='You opened this page at <b>localhost</b>. Other people cannot use links with this address. Set the <a href="#settings">public address</a> in Settings.'>You opened this page at <b>localhost</b>. Other people cannot use links with this address. Set the <a href="#settings">public address</a> in Settings.</span></div>
 		<div class="notice" id="nextStep" style="margin-top:20px"></div>
 	</section>
 
 	<nav class="tabs" role="tablist">
-		<button role="tab" data-tab="participants">Participants <span class="count" id="tabPeople"></span></button>
-		<button role="tab" data-tab="groups">Groups <span class="count" id="tabRounds"></span></button>
-		<button role="tab" data-tab="settings">Settings</button>
+		<button role="tab" data-tab="participants"><span data-i18n="Participants">Participants</span> <span class="count" id="tabPeople"></span></button>
+		<button role="tab" data-tab="groups"><span data-i18n="Groups">Groups</span> <span class="count" id="tabRounds"></span></button>
+		<button role="tab" data-tab="settings" data-i18n="Settings">Settings</button>
 	</nav>
 
 	<section data-panel="participants" class="card">
 		<div class="toolbar">
-			<label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="input" type="search" id="search" placeholder="Search" aria-label="Search participants" autocomplete="off"></label>
-			<select class="input" id="filter" style="width:auto" aria-label="Filter">
-				<option value="all">All</option>
-				<option value="answered">Answered</option>
-				<option value="open">Not answered</option>
-				<option value="free">Name not picked</option>
-				<option value="absent">Not here</option>
+			<label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="input" type="search" id="search" placeholder="Search" aria-label="Search participants" data-i18n-placeholder="Search" data-i18n-aria-label="Search participants" autocomplete="off"></label>
+			<select class="input" id="filter" style="width:auto" aria-label="Filter" data-i18n-aria-label="Filter">
+				<option value="all" data-i18n="All">All</option>
+				<option value="answered" data-i18n="Answered">Answered</option>
+				<option value="open" data-i18n="Not answered">Not answered</option>
+				<option value="free" data-i18n="Name not picked">Name not picked</option>
+				<option value="absent" data-i18n="Not here">Not here</option>
 			</select>
-			<details class="menu"><summary class="btn secondary" aria-label="Who is here">Here…</summary>
+			<details class="menu"><summary class="btn secondary" aria-label="Who is here" data-i18n-aria-label="Who is here" data-i18n="Here…">Here…</summary>
 				<div class="menu-list">
-					<button type="button" data-act="allHere">Mark everyone as here</button>
-					<button type="button" data-act="unansweredAway">Mark people who have not answered as not here</button>
+					<button type="button" data-act="allHere" data-i18n="Mark everyone as here">Mark everyone as here</button>
+					<button type="button" data-act="unansweredAway" data-i18n="Mark people who have not answered as not here">Mark people who have not answered as not here</button>
 				</div></details>
-			<button class="btn" type="button" data-act="add">Add names</button>
+			<button class="btn" type="button" data-act="add" data-i18n="Add names">Add names</button>
 		</div>
 		<ul class="plist" id="participants"></ul>
 	</section>
@@ -65,52 +66,56 @@
 
 	<div data-panel="settings" class="stack">
 		<form class="card" id="settings">
-			<label class="field"><span>Title</span><input class="input" id="title" maxlength="120"></label>
-			<label class="field"><span>Description</span><textarea class="input" id="description"></textarea>
-				<small>Shown to participants at the top of the page.</small></label>
-			<label class="field"><span>Public address</span><input class="input" id="baseUrl" type="url" inputmode="url" placeholder="https://my-laptop.tail1234.ts.net" autocomplete="off">
-				<small>The address that people use to open this app, for example the Tailscale URL. Used for all links and the QR code. If empty, the address in your browser is used.</small></label>
-			<label class="field"><span>Topics</span><textarea class="input" id="topics" rows="6"></textarea>
-				<small>One topic on each line.</small></label>
-			<label class="field"><span>Places for the groups (optional)</span><textarea class="input" id="locations" rows="4" placeholder="Table 1&#10;Kitchen&#10;Room 2.14"></textarea>
-				<small>One place on each line. Group A gets the first place, group B the second, and so on.</small></label>
+			<label class="field"><span data-i18n="Title">Title</span><input class="input" id="title" maxlength="120"></label>
+			<label class="field"><span data-i18n="Description">Description</span><textarea class="input" id="description"></textarea>
+				<small data-i18n="Shown to participants at the top of the page.">Shown to participants at the top of the page.</small></label>
+			<label class="field"><span data-i18n="Public address">Public address</span><input class="input" id="baseUrl" type="url" inputmode="url" placeholder="https://my-laptop.tail1234.ts.net" autocomplete="off">
+				<small data-i18n="The address that people use to open this app, for example the Tailscale URL. Used for all links and the QR code. If empty, the address in your browser is used.">The address that people use to open this app, for example the Tailscale URL. Used for all links and the QR code. If empty, the address in your browser is used.</small></label>
+			<label class="field"><span data-i18n="Topics">Topics</span><textarea class="input" id="topics" rows="6"></textarea>
+				<small data-i18n="One topic on each line.">One topic on each line.</small></label>
+			<label class="field"><span data-i18n="Places for the groups (optional)">Places for the groups (optional)</span><textarea class="input" id="locations" rows="4" placeholder="Table 1&#10;Kitchen&#10;Room 2.14"></textarea>
+				<small data-i18n="One place on each line. Group A gets the first place, group B the second, and so on.">One place on each line. Group A gets the first place, group B the second, and so on.</small></label>
 			<div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-				<label class="field"><span>Maximum group size</span><input class="input" type="number" id="maxGroupSize" min="2" inputmode="numeric"></label>
-				<label class="field" style="margin:0"><span>Maximum “Avoid”</span><input class="input" type="number" id="maxEnemies" min="0" inputmode="numeric"></label>
+				<label class="field"><span data-i18n="Maximum group size">Maximum group size</span><input class="input" type="number" id="maxGroupSize" min="2" inputmode="numeric"></label>
+				<label class="field" style="margin:0"><span data-i18n="Maximum “Avoid”">Maximum “Avoid”</span><input class="input" type="number" id="maxEnemies" min="0" inputmode="numeric"></label>
 			</div>
 			<label class="switch field"><input type="checkbox" id="selfRegistration"><span class="track"></span>
-				<span><strong>People can add their name</strong><small>If off, people can only pick a name from your list</small></span></label>
-			<div class="btn-row" style="margin-top:24px"><button class="btn" type="submit">Save settings</button></div>
+				<span><strong data-i18n="People can add their name">People can add their name</strong><small data-i18n="If off, people can only pick a name from your list">If off, people can only pick a name from your list</small></span></label>
+			<div class="btn-row" style="margin-top:24px"><button class="btn" type="submit" data-i18n="Save settings">Save settings</button></div>
 		</form>
 		<section class="card stack">
-			<div><h2>Backup</h2>
-				<p class="muted" style="margin-top:8px">A backup file contains everything: settings, names, answers, personal links and groups.</p></div>
+			<div><h2 data-i18n="Backup">Backup</h2>
+				<p class="muted" style="margin-top:8px" data-i18n="A backup file contains everything: settings, names, answers, personal links and groups.">A backup file contains everything: settings, names, answers, personal links and groups.</p></div>
 			<div class="btn-row">
-				<a class="btn secondary" href="/api/admin/backup" download>Download backup</a>
-				<label class="btn secondary">Restore backup<input type="file" id="restore" accept="application/json,.json" hidden></label>
+				<a class="btn secondary" href="/api/admin/backup" download data-i18n="Download backup">Download backup</a>
+				<label class="btn secondary"><span data-i18n="Restore backup">Restore backup</span><input type="file" id="restore" accept="application/json,.json" hidden></label>
 			</div>
 		</section>
 		<section class="card stack">
-			<div><h2>Start a new event</h2>
-				<p class="muted" style="margin-top:8px">Keep the settings and the list of names. Delete the answers and the groups. All names become free again.</p></div>
-			<div class="btn-row"><button class="btn secondary" type="button" data-act="newEvent">Start a new event</button></div>
+			<div><h2 data-i18n="Start a new event">Start a new event</h2>
+				<p class="muted" style="margin-top:8px" data-i18n="Keep the settings and the list of names. Delete the answers and the groups. All names become free again.">Keep the settings and the list of names. Delete the answers and the groups. All names become free again.</p></div>
+			<div class="btn-row"><button class="btn secondary" type="button" data-act="newEvent" data-i18n="Start a new event">Start a new event</button></div>
 		</section>
 		<section class="card stack">
-			<div><h2>Reset</h2>
-				<p class="muted" style="margin-top:8px">Delete all participants, answers, groups and settings.</p></div>
-			<div class="btn-row"><button class="btn danger secondary" type="button" data-act="reset">Reset everything</button></div>
+			<div><h2 data-i18n="Reset">Reset</h2>
+				<p class="muted" style="margin-top:8px" data-i18n="Delete all participants, answers, groups and settings.">Delete all participants, answers, groups and settings.</p></div>
+			<div class="btn-row"><button class="btn danger secondary" type="button" data-act="reset" data-i18n="Reset everything">Reset everything</button></div>
 		</section>
 	</div>
 </main>
 
+<script src="/de.js"></script>
 <script src="/app.js"></script>
 <script>
-const {esc, avatar, icons, api, toast, ask, copy, letter, matches} = GB;
-const LANG = {BOTH: 'No preference', ENGLISH: 'English', GERMAN: 'German'};
+const $id = id => document.getElementById(id);
+const {t, esc, avatar, icons, api, toast, ask, copy, letter, matches} = GB;
+GB.translatePage();
+$id('langSwitch').innerHTML = GB.langSwitch();
+const LANG = {BOTH: t('No preference'), ENGLISH: t('English'), GERMAN: t('German')};
 let state;
 
 const $ = id => document.getElementById(id);
-const nameOf = id => state.participants.find(p => p.id === id)?.name ?? '(removed)';
+const nameOf = id => state.participants.find(p => p.id === id)?.name ?? t('(removed)');
 const byId = id => state.participants.find(p => p.id === id);
 const personalLink = p => `${GB.baseUrl(state)}/?token=${encodeURIComponent(p.token)}`;
 
@@ -154,9 +159,10 @@ function settingsBody(overrides = {}) {
 function render() {
 	const answered = state.participants.filter(p => p.submitted).length;
 	$('eventTitle').textContent = state.title;
+	document.title = `${t('Admin')} · ${state.title}`;
 	const absent = state.participants.filter(p => p.absent).length;
 	$('statPeople').textContent = state.participants.length;
-	$('statPeopleLabel').textContent = absent ? `Participants · ${state.participants.length - absent} here` : 'Participants';
+	$('statPeopleLabel').textContent = absent ? t('Participants · {n} here', {n: state.participants.length - absent}) : t('Participants');
 	$('statAnswered').textContent = answered;
 	$('statRounds').textContent = state.rounds.length;
 	$('tabPeople').textContent = state.participants.length || '';
@@ -182,11 +188,11 @@ function renderSettings() {
 
 function nextStep(answered) {
 	const n = state.participants.length;
-	if (!state.topics.length && !n) return '<span><strong>Start here:</strong> add topics in Settings. You can also add the names of the participants. Then share the participant link.</span>';
-	if (state.phase === 'OPEN') return `<span><strong>Collecting answers:</strong> ${answered} of ${n} answered. Share the participant link. When everybody has answered, turn off “Form open”.</span>`;
-	if (!state.rounds.length) return '<span><strong>Next:</strong> make the groups in the Groups tab.</span>';
-	if (!state.resultsPublished) return '<span><strong>Next:</strong> make more rounds if you need them. Then turn on “Groups visible”.</span>';
-	return '<span><strong>Done:</strong> participants can see their groups.</span>';
+	if (!state.topics.length && !n) return `<span>${t('<strong>Start here:</strong> add topics in Settings. You can also add the names of the participants. Then share the participant link.')}</span>`;
+	if (state.phase === 'OPEN') return `<span>${t('<strong>Collecting answers:</strong> {answered} of {n} answered. Share the participant link. When everybody has answered, turn off “Form open”.', {answered, n})}</span>`;
+	if (!state.rounds.length) return `<span>${t('<strong>Next:</strong> make the groups in the Groups tab.')}</span>`;
+	if (!state.resultsPublished) return `<span>${t('<strong>Next:</strong> make more rounds if you need them. Then turn on “Groups visible”.')}</span>`;
+	return `<span>${t('<strong>Done:</strong> participants can see their groups.')}</span>`;
 }
 
 function renderParticipants() {
@@ -196,31 +202,31 @@ function renderParticipants() {
 		filter === 'all' || (filter === 'answered' && p.submitted) || (filter === 'open' && !p.submitted) || (filter === 'free' && !p.token) || (filter === 'absent' && p.absent)));
 	const names = ids => ids.map(nameOf).map(esc).join(', ');
 	$('participants').innerHTML = list.map(p => {
-		const status = p.submitted ? '<span class="pill good">Answered</span>'
-			: p.token ? '<span class="pill warn">Joined, not answered</span>' : '<span class="pill">Name not picked</span>';
+		const status = p.submitted ? `<span class="pill good">${t('Answered')}</span>`
+			: p.token ? `<span class="pill warn">${t('Joined, not answered')}</span>` : `<span class="pill">${t('Name not picked')}</span>`;
 		const details = [];
 		if (p.submitted) {
-			details.push(`<span><b>Language:</b> ${LANG[p.language]} · <b>Topics:</b> ${p.topics.length ? p.topics.map(esc).join(', ') : 'any'}</span>`);
-			if (p.friends.length) details.push(`<span><b>Together:</b> ${names(p.friends)}</span>`);
-			if (p.enemies.length) details.push(`<span><b>Avoid:</b> ${names(p.enemies)}</span>`);
+			details.push(`<span><b>${t('Language:')}</b> ${LANG[p.language]} · <b>${t('Topics:')}</b> ${p.topics.length ? p.topics.map(esc).join(', ') : t('any')}</span>`);
+			if (p.friends.length) details.push(`<span><b>${t('Together:')}</b> ${names(p.friends)}</span>`);
+			if (p.enemies.length) details.push(`<span><b>${t('Avoid:')}</b> ${names(p.enemies)}</span>`);
 		}
 		const last = state.rounds[state.rounds.length - 1];
 		const late = last && !p.absent && !last.groups.some(g => g.members.includes(p.id));
 		return `<li data-participant="${esc(p.name)}"${p.absent ? ' class="absent"' : ''}>${avatar(p.name)}
 			<div class="main"><div class="line1"><span class="name">${esc(p.name)}</span>${status}
-				${late ? `<span class="pill accent">Not in round ${state.rounds.length}</span>` : ''}</div>
+				${late ? `<span class="pill accent">${t('Not in round {n}', {n: state.rounds.length})}</span>` : ''}</div>
 				${details.length ? `<div class="details">${details.join('')}</div>` : ''}</div>
-			<label class="here" title="At the event"><input type="checkbox" data-here="${p.id}"${p.absent ? '' : ' checked'} aria-label="${esc(p.name)} is here"><span>Here</span></label>
-			<details class="menu"><summary class="btn sm ghost" aria-label="Actions for ${esc(p.name)}">${icons.dots}</summary>
+			<label class="here" title="${t('At the event')}"><input type="checkbox" data-here="${p.id}"${p.absent ? '' : ' checked'} aria-label="${t('{name} is here', {name: esc(p.name)})}"><span>${t('Here')}</span></label>
+			<details class="menu"><summary class="btn sm ghost" aria-label="${t('Actions for {name}', {name: esc(p.name)})}">${icons.dots}</summary>
 				<div class="menu-list">
-					${late ? `<button type="button" data-act="late" data-id="${p.id}">Add to round ${state.rounds.length}</button>` : ''}
-					${p.token ? `<button type="button" data-act="link" data-id="${p.id}">Copy personal link</button>
-					<button type="button" data-act="release" data-id="${p.id}">Free name</button>` : ''}
-					<button type="button" data-act="rename" data-id="${p.id}">Rename</button>
-					<button type="button" class="bad" data-act="delete" data-id="${p.id}">Delete</button>
+					${late ? `<button type="button" data-act="late" data-id="${p.id}">${t('Add to round {n}', {n: state.rounds.length})}</button>` : ''}
+					${p.token ? `<button type="button" data-act="link" data-id="${p.id}">${t('Copy personal link')}</button>
+					<button type="button" data-act="release" data-id="${p.id}">${t('Free name')}</button>` : ''}
+					<button type="button" data-act="rename" data-id="${p.id}">${t('Rename')}</button>
+					<button type="button" class="bad" data-act="delete" data-id="${p.id}">${t('Delete')}</button>
 				</div></details></li>`;
 	}).join('') || `<li class="empty" style="justify-content:center">${state.participants.length
-		? 'Nobody matches.' : 'Nobody yet. Add names, or share the participant link so people can add themselves.'}</li>`;
+		? t('Nobody matches.') : t('Nobody yet. Add names, or share the participant link so people can add themselves.')}</li>`;
 }
 
 function conflictsOf(round) {
@@ -240,20 +246,20 @@ function qualityTiles(q) {
 	if (!q) return '';
 	const pct = (met, total) => total ? `${met}/${total}` : '–';
 	const tiles = [
-		[q.avoidBroken, '“Avoid” wishes broken', q.avoidBroken ? 'bad' : 'good'],
-		[q.languageConflicts, 'Language conflicts', q.languageConflicts ? 'warn' : 'good'],
-		[pct(q.togetherMet, q.togetherTotal), '“Together” wishes met', ''],
-		[pct(q.topicMet, q.topicTotal), 'Got a preferred topic', ''],
-		[q.repeatedPairs, 'Pairs met before', q.repeatedPairs ? 'warn' : ''],
+		[q.avoidBroken, t('“Avoid” wishes broken'), q.avoidBroken ? 'bad' : 'good'],
+		[q.languageConflicts, t('Language conflicts'), q.languageConflicts ? 'warn' : 'good'],
+		[pct(q.togetherMet, q.togetherTotal), t('“Together” wishes met'), ''],
+		[pct(q.topicMet, q.topicTotal), t('Got a preferred topic'), ''],
+		[q.repeatedPairs, t('Pairs met before'), q.repeatedPairs ? 'warn' : ''],
 	];
-	return `<div class="quality" aria-label="Quality of the groups">${tiles.map(([v, l, c]) =>
+	return `<div class="quality" aria-label="${t('Quality of the groups')}">${tiles.map(([v, l, c]) =>
 		`<div class="stat ${c}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
 }
 
 function groupCards(round, conflictIds = new Set()) {
 	return '<div class="groups">' + round.groups.map((g, i) => `<div class="group">
 		<div class="group-head"><div class="letter">${letter(i)}</div>
-		<div><strong>Group ${letter(i)}</strong> <span class="muted small">· ${g.members.length}</span><div class="topic">${g.topic ? esc(g.topic) : 'No topic suggestion'}</div>
+		<div><strong>${t('Group {letter}', {letter: letter(i)})}</strong> <span class="muted small">· ${g.members.length}</span><div class="topic">${g.topic ? esc(g.topic) : t('No topic suggestion')}</div>
 		<div class="group-lang">${GB.groupBadges(g.language, state.locations[i])}</div></div></div>
 		<ul class="members">${g.members.map(id => `<li${conflictIds.has(id) ? ' class="conflict"' : ''}>${avatar(nameOf(id))}<span>${esc(nameOf(id))}</span></li>`).join('')}</ul>
 	</div>`).join('') + '</div>';
@@ -267,46 +273,48 @@ function renderGroups() {
 		const pairs = conflictsOf(proposal);
 		const ids = new Set(pairs.flat());
 		parts.push(`<section class="card stack" id="proposal">
-			<div class="card-head" style="margin:0"><div class="step">${next}</div><div><h2>Proposal for round ${next}</h2>
-				<p>The best of many attempts. Not saved yet. Accept it, or try again for a different result.</p></div></div>
+			<div class="card-head" style="margin:0"><div class="step">${next}</div><div><h2>${t('Proposal for round {n}', {n: next})}</h2>
+				<p>${t('The best of many attempts. Not saved yet. Accept it, or try again for a different result.')}</p></div></div>
 			${qualityTiles(proposal.quality)}
 			${pairs.length
-				? `<div class="notice bad"><span><strong>${pairs.length} “Avoid” wish${pairs.length > 1 ? 'es are' : ' is'} not respected:</strong><br>${pairs.map(([a, b]) => `${esc(nameOf(a))} avoids ${esc(nameOf(b))}`).join('<br>')}</span></div>`
-				: '<div class="notice good"><strong>All “Avoid” wishes are respected.</strong></div>'}
+				? `<div class="notice bad"><span><strong>${pairs.length === 1 ? t('1 “Avoid” wish is not respected:') : t('{n} “Avoid” wishes are not respected:', {n: pairs.length})}</strong><br>${pairs.map(([a, b]) => t('{a} avoids {b}', {a: esc(nameOf(a)), b: esc(nameOf(b))})).join('<br>')}</span></div>`
+				: `<div class="notice good"><strong>${t('All “Avoid” wishes are respected.')}</strong></div>`}
 			${groupCards(proposal, ids)}
-			<div class="btn-row"><button class="btn" type="button" data-act="accept">Accept round ${next}</button>
-				<button class="btn secondary" type="button" data-act="propose">Try again</button>
-				<button class="btn ghost" type="button" data-act="discard">Discard</button></div>
+			<div class="btn-row"><button class="btn" type="button" data-act="accept">${t('Accept round {n}', {n: next})}</button>
+				<button class="btn secondary" type="button" data-act="propose">${t('Try again')}</button>
+				<button class="btn ghost" type="button" data-act="discard">${t('Discard')}</button></div>
 		</section>`);
 	} else {
 		const here = state.participants.filter(p => !p.absent);
 		const unanswered = here.filter(p => !p.submitted).length;
 		const absent = state.participants.length - here.length;
 		const warnings = [];
-		if (state.phase === 'OPEN') warnings.push('The form is still open. People can still change their answers.');
-		if (unanswered) warnings.push(`${unanswered} ${unanswered === 1 ? 'person has' : 'people have'} not answered. They are put in groups without wishes. In Participants, mark them as not here if they do not take part.`);
-		const info = absent ? `<div class="notice">${absent} ${absent === 1 ? 'person is' : 'people are'} marked as not here and ${absent === 1 ? 'is' : 'are'} left out.</div>` : '';
+		if (state.phase === 'OPEN') warnings.push(t('The form is still open. People can still change their answers.'));
+		if (unanswered) warnings.push(unanswered === 1
+			? t('1 person has not answered. This person is put in a group without wishes. In Participants, mark the person as not here if the person does not take part.')
+			: t('{n} people have not answered. They are put in groups without wishes. In Participants, mark them as not here if they do not take part.', {n: unanswered}));
+		const info = absent ? `<div class="notice">${absent === 1 ? t('1 person is marked as not here and is left out.') : t('{n} people are marked as not here and are left out.', {n: absent})}</div>` : '';
 		parts.push(`<section class="card stack">
-			<div class="card-head" style="margin:0"><div class="step">${next}</div><div><h2>Make groups for round ${next}</h2>
-				<p>Groups have at most ${state.maxGroupSize} people.${state.rounds.length ? ' People who were together before, and topics that were used before, are avoided.' : ''}</p></div></div>
+			<div class="card-head" style="margin:0"><div class="step">${next}</div><div><h2>${t('Make groups for round {n}', {n: next})}</h2>
+				<p>${t('Groups have at most {n} people.', {n: state.maxGroupSize})}${state.rounds.length ? ' ' + t('People who were together before, and topics that were used before, are avoided.') : ''}</p></div></div>
 			${warnings.map(w => `<div class="notice warn">${esc(w)}</div>`).join('')}${info}
-			<div class="btn-row"><button class="btn" type="button" data-act="propose"${here.length ? '' : ' disabled'}>Make groups</button></div>
+			<div class="btn-row"><button class="btn" type="button" data-act="propose"${here.length ? '' : ' disabled'}>${t('Make groups')}</button></div>
 		</section>`);
 	}
 	if (state.rounds.length) {
 		parts.push(`<div class="btn-row no-print">
-			<a class="btn sm secondary" href="/api/admin/groups.csv" download>Download as CSV</a>
-			<button class="btn sm secondary" type="button" data-act="print">Print all rounds</button></div>`);
+			<a class="btn sm secondary" href="/api/admin/groups.csv" download>${t('Download as CSV')}</a>
+			<button class="btn sm secondary" type="button" data-act="print">${t('Print all rounds')}</button></div>`);
 	}
 	state.rounds.slice().reverse().forEach((round, i) => {
 		const n = state.rounds.length - i;
 		const pairs = conflictsOf(round).length;
 		parts.push(`<section class="card stack" data-round="${n}">
 			<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-				<h2 style="flex:1;white-space:nowrap">Round ${n}</h2>
-				${round.quality ? '' : `<span class="pill ${pairs ? 'bad' : 'good'}">${pairs ? `${pairs} “Avoid” wish${pairs > 1 ? 'es' : ''} not respected` : 'All wishes respected'}</span>`}
-				<button class="btn sm secondary" type="button" data-act="print" data-print-round="${n}">Print</button>
-				${n === state.rounds.length ? '<button class="btn sm danger secondary" type="button" data-act="undo">Remove</button>' : ''}
+				<h2 style="flex:1;white-space:nowrap">${t('Round {n}', {n})}</h2>
+				${round.quality ? '' : `<span class="pill ${pairs ? 'bad' : 'good'}">${pairs ? t('“Avoid” wishes not respected: {n}', {n: pairs}) : t('All wishes respected')}</span>`}
+				<button class="btn sm secondary" type="button" data-act="print" data-print-round="${n}">${t('Print')}</button>
+				${n === state.rounds.length ? `<button class="btn sm danger secondary" type="button" data-act="undo">${t('Remove')}</button>` : ''}
 			</div>
 			${qualityTiles(round.quality)}
 			${groupCards(round)}</section>`);
@@ -323,23 +331,23 @@ $('settings').addEventListener('submit', async e => {
 		locations: $('locations').value.split('\n'),
 		maxGroupSize: Number($('maxGroupSize').value), maxEnemies: Number($('maxEnemies').value),
 		selfRegistration: $('selfRegistration').checked, baseUrl: $('baseUrl').value,
-	}), 'Settings saved')) renderSettings();
+	}), t('Settings saved'))) renderSettings();
 });
 
 $('open').addEventListener('change', e =>
 	act('PUT', '/api/admin/settings', settingsBody({phase: e.target.checked ? 'OPEN' : 'CLOSED'}),
-		e.target.checked ? 'The form is open' : 'The form is closed'));
+		e.target.checked ? t('The form is open') : t('The form is closed')));
 
 $('published').addEventListener('change', async e => {
 	if (e.target.checked && !state.rounds.length) {
-		const ok = await ask({title: 'Show groups now?', text: 'There are no accepted rounds yet. Participants will see “There are no groups yet”.', confirm: 'Show anyway'});
+		const ok = await ask({title: t('Show groups now?'), text: t('There are no accepted rounds yet. Participants will see “There are no groups yet”.'), confirm: t('Show anyway')});
 		if (!ok) {
 			e.target.checked = false;
 			return;
 		}
 	}
 	act('PUT', '/api/admin/settings', settingsBody({resultsPublished: e.target.checked}),
-		e.target.checked ? 'Participants can see the groups' : 'The groups are hidden');
+		e.target.checked ? t('Participants can see the groups') : t('The groups are hidden'));
 });
 
 $('search').addEventListener('input', renderParticipants);
@@ -368,63 +376,63 @@ document.body.addEventListener('click', async e => {
 		case 'copyPublic': copy(GB.baseUrl(state) + '/'); break;
 		case 'link': copy(personalLink(p)); break;
 		case 'add': {
-			const r = await ask({title: 'Add names', text: 'Participants pick their name from this list.', input: {label: 'One name on each line', multiline: true}, confirm: 'Add'});
-			if (r && r.value) act('POST', '/api/admin/participants', {names: r.value.split('\n')}, 'Names added');
+			const r = await ask({title: t('Add names'), text: t('Participants pick their name from this list.'), input: {label: t('One name on each line'), multiline: true}, confirm: t('Add')});
+			if (r && r.value) act('POST', '/api/admin/participants', {names: r.value.split('\n')}, t('Names added'));
 			break;
 		}
 		case 'release': {
 			const r = await ask({
-				title: `Free the name ${p.name}?`,
-				text: 'Somebody can then pick this name again. The old personal link stops working.',
-				check: {label: 'Also delete the answers', checked: false}, confirm: 'Free name',
+				title: t('Free the name {name}?', {name: p.name}),
+				text: t('Somebody can then pick this name again. The old personal link stops working.'),
+				check: {label: t('Also delete the answers'), checked: false}, confirm: t('Free name'),
 			});
-			if (r) act('POST', `/api/admin/participants/${p.id}/release${r.checked ? '?clearAnswers=true' : ''}`, undefined, 'The name is free');
+			if (r) act('POST', `/api/admin/participants/${p.id}/release${r.checked ? '?clearAnswers=true' : ''}`, undefined, t('The name is free'));
 			break;
 		}
 		case 'rename': {
-			const r = await ask({title: 'Rename', input: {label: 'Name', value: p.name}, confirm: 'Rename'});
-			if (r && r.value) act('PUT', `/api/admin/participants/${p.id}`, {name: r.value}, 'Renamed');
+			const r = await ask({title: t('Rename'), input: {label: t('Name'), value: p.name}, confirm: t('Rename')});
+			if (r && r.value) act('PUT', `/api/admin/participants/${p.id}`, {name: r.value}, t('Renamed'));
 			break;
 		}
 		case 'delete':
-			if (await ask({title: `Delete ${p.name}?`, text: 'The answers are deleted too. Wishes of other people about this person are removed.', confirm: 'Delete', danger: true}))
-				act('DELETE', `/api/admin/participants/${p.id}`, undefined, 'Deleted');
+			if (await ask({title: t('Delete {name}?', {name: p.name}), text: t('The answers are deleted too. Wishes of other people about this person are removed.'), confirm: t('Delete'), danger: true}))
+				act('DELETE', `/api/admin/participants/${p.id}`, undefined, t('Deleted'));
 			break;
 		case 'propose': {
 			// The search takes some seconds.
 			b.disabled = true;
-			b.textContent = 'Searching…';
+			b.textContent = t('Searching…');
 			act('POST', '/api/admin/proposal');
 			break;
 		}
-		case 'late': act('POST', `/api/admin/participants/${p.id}/late`, undefined, `${p.name} was added to round ${state.rounds.length}`); break;
-		case 'allHere': act('PUT', '/api/admin/presence', {ids: state.participants.map(x => x.id), here: true}, 'Everyone is here'); break;
+		case 'late': act('POST', `/api/admin/participants/${p.id}/late`, undefined, t('{name} was added to round {n}', {name: p.name, n: state.rounds.length})); break;
+		case 'allHere': act('PUT', '/api/admin/presence', {ids: state.participants.map(x => x.id), here: true}, t('Everyone is here')); break;
 		case 'unansweredAway': {
 			const ids = state.participants.filter(x => !x.submitted).map(x => x.id);
-			act('PUT', '/api/admin/presence', {ids, here: false}, `${ids.length} marked as not here`);
+			act('PUT', '/api/admin/presence', {ids, here: false}, t('Marked as not here: {n}', {n: ids.length}));
 			break;
 		}
-		case 'accept': act('POST', '/api/admin/proposal/accept', undefined, 'Round accepted'); break;
+		case 'accept': act('POST', '/api/admin/proposal/accept', undefined, t('Round accepted')); break;
 		case 'discard': act('DELETE', '/api/admin/proposal'); break;
 		case 'undo':
-			if (await ask({title: `Remove round ${state.rounds.length}?`, confirm: 'Remove', danger: true}))
-				act('DELETE', '/api/admin/rounds/last', undefined, 'Round removed');
+			if (await ask({title: t('Remove round {n}?', {n: state.rounds.length}), confirm: t('Remove'), danger: true}))
+				act('DELETE', '/api/admin/rounds/last', undefined, t('Round removed'));
 			break;
 		case 'reset': {
-			const r = await ask({title: 'Reset everything?', text: 'All participants, answers, groups and settings are deleted. You cannot undo this.',
-				check: {label: 'Download a backup first', checked: true}, confirm: 'Reset everything', danger: true});
+			const r = await ask({title: t('Reset everything?'), text: t('All participants, answers, groups and settings are deleted. You cannot undo this.'),
+				check: {label: t('Download a backup first'), checked: true}, confirm: t('Reset everything'), danger: true});
 			if (r) {
 				if (r.checked) await downloadBackup();
-				if (await act('POST', '/api/admin/reset', undefined, 'Everything was reset')) renderSettings();
+				if (await act('POST', '/api/admin/reset', undefined, t('Everything was reset'))) renderSettings();
 			}
 			break;
 		}
 		case 'newEvent': {
-			const r = await ask({title: 'Start a new event?', text: 'The names and settings stay. All answers, groups and personal links are deleted.',
-				check: {label: 'Download a backup first', checked: true}, confirm: 'Start a new event', danger: true});
+			const r = await ask({title: t('Start a new event?'), text: t('The names and settings stay. All answers, groups and personal links are deleted.'),
+				check: {label: t('Download a backup first'), checked: true}, confirm: t('Start a new event'), danger: true});
 			if (r) {
 				if (r.checked) await downloadBackup();
-				if (await act('POST', '/api/admin/reset?keepNames=true', undefined, 'A new event has started')) renderSettings();
+				if (await act('POST', '/api/admin/reset?keepNames=true', undefined, t('A new event has started'))) renderSettings();
 			}
 			break;
 		}
@@ -459,11 +467,11 @@ $('restore').addEventListener('change', async e => {
 	try {
 		data = JSON.parse(await file.text());
 	} catch {
-		toast('This is not a backup file of this app.', true);
+		toast(t('This is not a backup file of this app.'), true);
 		return;
 	}
-	if (await ask({title: 'Restore this backup?', text: `Everything is replaced with the content of “${file.name}”.`, confirm: 'Restore', danger: true})) {
-		if (await act('POST', '/api/admin/restore', data, 'Backup restored')) renderSettings();
+	if (await ask({title: t('Restore this backup?'), text: t('Everything is replaced with the content of “{file}”.', {file: file.name}), confirm: t('Restore'), danger: true})) {
+		if (await act('POST', '/api/admin/restore', data, t('Backup restored'))) renderSettings();
 	}
 });
 

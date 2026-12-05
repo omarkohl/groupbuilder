@@ -1,5 +1,40 @@
 // Shared helpers for the participant and admin pages.
 const GB = (() => {
+	// ---------- Language ----------
+	// English texts are the keys. German texts come from /de.js (GB_DE). Missing ones stay English.
+	const LANG_KEY = 'groupbuilder-lang';
+	const lang = (() => {
+		const saved = localStorage.getItem(LANG_KEY);
+		if (saved === 'de' || saved === 'en') return saved;
+		return (navigator.language || '').toLowerCase().startsWith('de') ? 'de' : 'en';
+	})();
+	document.documentElement.lang = lang;
+
+	/** Translates a text. {name} placeholders are replaced with params.name. */
+	function t(text, params = {}) {
+		const translated = lang === 'de' && typeof GB_DE !== 'undefined' ? (GB_DE[text] ?? text) : text;
+		return translated.replace(/\{(\w+)\}/g, (m, k) => (k in params ? params[k] : m));
+	}
+
+	/** Translates static HTML: the data-i18n attribute holds the key for the content, data-i18n-<attr> for an attribute. */
+	function translatePage(root = document) {
+		root.querySelectorAll('[data-i18n]').forEach(el => el.innerHTML = t(el.dataset.i18n));
+		for (const attr of ['placeholder', 'aria-label', 'title']) {
+			root.querySelectorAll(`[data-i18n-${attr}]`).forEach(el => el.setAttribute(attr, t(el.getAttribute(`data-i18n-${attr}`))));
+		}
+	}
+
+	const langSwitch = () => `<div class="lang-switch" role="group" aria-label="Language / Sprache">
+		${[['en', 'EN', 'Show the page in English'], ['de', 'DE', 'Seite auf Deutsch zeigen']].map(([code, short, long]) =>
+			`<button type="button" data-lang="${code}" aria-pressed="${lang === code}" title="${long}" aria-label="${long}">${short}</button>`).join('')}</div>`;
+
+	document.addEventListener('click', e => {
+		const b = e.target.closest('[data-lang]');
+		if (!b || b.dataset.lang === lang) return;
+		localStorage.setItem(LANG_KEY, b.dataset.lang);
+		location.reload();
+	});
+
 	const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
 		({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
@@ -23,12 +58,12 @@ const GB = (() => {
 	async function api(method, path, body, headers = {}) {
 		const res = await fetch(path, {
 			method,
-			headers: {'Content-Type': 'application/json', ...headers},
+			headers: {'Content-Type': 'application/json', 'X-Lang': lang, ...headers},
 			body: body === undefined ? undefined : JSON.stringify(body),
 		});
 		const data = await res.json().catch(() => ({}));
 		if (!res.ok) {
-			const error = new Error(data.error || data.title || `Something went wrong (${res.status}).`);
+			const error = new Error(data.error || data.title || t('Something went wrong ({status}).', {status: res.status}));
 			error.status = res.status;
 			throw error;
 		}
@@ -52,7 +87,7 @@ const GB = (() => {
 	}
 
 	/** Shows a dialog. Resolves to false (cancel) or {value, checked}. */
-	function ask({title, text = '', confirm = 'OK', cancel = 'Cancel', danger = false, input, check}) {
+	function ask({title, text = '', confirm = t('OK'), cancel = t('Cancel'), danger = false, input, check}) {
 		let dialog = document.getElementById('gb-dialog');
 		if (!dialog) {
 			dialog = document.createElement('dialog');
@@ -98,16 +133,17 @@ const GB = (() => {
 			document.execCommand('copy');
 			area.remove();
 		}
-		toast('Link copied');
+		toast(t('Link copied'));
 	}
 
 	const GROUP_LANGUAGES = {
 		GERMAN: ['German', ''], ENGLISH: ['English', ''], ANY: ['German or English', ''], MIXED: ['Mixed languages', ' warn'],
+		// Keys for the translation test: t('German') t('English') t('German or English') t('Mixed languages')
 	};
 	/** Badge with the language of a group. */
 	const groupLanguage = language => {
 		const [label, cls] = GROUP_LANGUAGES[language] || GROUP_LANGUAGES.ANY;
-		return `<span class="pill lang${cls}" title="Language of the group">${icons.globe}${label}</span>`;
+		return `<span class="pill lang${cls}" title="${t('Language of the group')}">${icons.globe}${t(label)}</span>`;
 	};
 
 	/** The address that other people use. The admin sets it, because "localhost" does not work for them. */
@@ -116,10 +152,10 @@ const GB = (() => {
 
 	/** Badges for the place and the language of a group. */
 	const groupBadges = (language, location) =>
-		(location ? `<span class="pill loc" title="Place">${icons.pin}${esc(location)}</span>` : '') + groupLanguage(language);
+		(location ? `<span class="pill loc" title="${t('Place')}">${icons.pin}${esc(location)}</span>` : '') + groupLanguage(language);
 
 	const letter = i => String.fromCharCode(65 + i);
 	const matches = (name, query) => name.toLowerCase().includes(query.trim().toLowerCase());
 
-	return {esc, avatar, icons, searchBox, api, toast, ask, copy, letter, matches, groupLanguage, groupBadges, baseUrl, isLocal};
+	return {t, lang, translatePage, langSwitch, esc, avatar, icons, searchBox, api, toast, ask, copy, letter, matches, groupLanguage, groupBadges, baseUrl, isLocal};
 })();

@@ -29,7 +29,6 @@ import org.slf4j.LoggerFactory;
 import io.javalin.Javalin;
 import io.javalin.config.RoutesConfig;
 import io.javalin.http.Context;
-import io.javalin.http.TooManyRequestsResponse;
 import io.javalin.http.UnauthorizedResponse;
 import io.javalin.security.BasicAuthCredentials;
 import net.xmp.mk.groupselection.Participant.Language;
@@ -113,19 +112,23 @@ public final class WebApp {
 		final String adminPage = resource("web/admin.html");
 		final String css = resource("web/app.css");
 		final String js = resource("web/app.js");
+		final String de = resource("web/de.js");
 
 		final LoginLimiter limiter = new LoginLimiter(clock);
 		return Javalin.create(config -> {
 			config.startup.showJavalinBanner = false;
-			registerRoutes(config.routes, store, adminPassword, limiter, participantPage, presentPage, adminPage, css, js);
+			registerRoutes(config.routes, store, adminPassword, limiter, participantPage, presentPage, adminPage, css, js,
+					de);
 		});
 	}
 
 	private static void registerRoutes(final RoutesConfig app, final Store store, final String adminPassword,
 			final LoginLimiter limiter,
 			final String participantPage, final String presentPage, final String adminPage, final String css,
-			final String js) {
+			final String js, final String de) {
 
+		app.exception(UserError.class, (e, ctx) -> ctx.status(e.status).json(Map.of("error", Messages
+				.text(Messages.language(ctx.header("X-Lang"), ctx.header("Accept-Language")), e.text, e.params))));
 		app.exception(IllegalArgumentException.class,
 				(e, ctx) -> ctx.status(400).json(Map.of("error", e.getMessage())));
 		app.exception(IllegalStateException.class,
@@ -143,6 +146,7 @@ public final class WebApp {
 			ctx.header("Cache-Control", "max-age=3600");
 			ctx.contentType("image/svg+xml").result(QrCode.svg(ctx.queryParam("text")));
 		});
+		app.get("/de.js", ctx -> ctx.contentType("text/javascript; charset=utf-8").result(de));
 		app.get("/app.js", ctx -> ctx.contentType("text/javascript; charset=utf-8").result(js));
 
 		// Participants
@@ -161,7 +165,7 @@ public final class WebApp {
 			store.update(event -> {
 				final ParticipantData me = me(event, ctx);
 				if (event.phase != Phase.OPEN) {
-					throw new IllegalStateException("The form is closed. Ask the organizer to free your name.");
+					throw UserError.conflict("The form is closed. Ask the organizer to free your name.");
 				}
 				release(me, true);
 				return me;
@@ -192,7 +196,7 @@ public final class WebApp {
 				final ParticipantData participant = participant(event, ctx.pathParam("id"));
 				final String name = validName(request.name());
 				event.participantByName(name).filter(p -> p != participant).ifPresent(p -> {
-					throw new IllegalArgumentException("The name \"" + name + "\" is already used.");
+					throw UserError.bad("The name “{name}” is already used.", "name", name);
 				});
 				participant.name = name;
 				return event;
@@ -236,13 +240,13 @@ public final class WebApp {
 			// The search takes some seconds. Do it on a copy, so that other requests do not wait.
 			final EventData snapshot = store.snapshot();
 			if (snapshot.participants.stream().allMatch(p -> p.absent)) {
-				throw new IllegalStateException("Nobody is here.");
+				throw UserError.conflict("Nobody is here.");
 			}
 			// "Try again" asks for a grouping that differs from the current proposal.
 			final RoundData proposal = GroupingService.proposeNextRound(snapshot, snapshot.proposal);
 			ctx.json(store.update(event -> {
 				if (!GroupingService.sameInput(snapshot, event)) {
-					throw new IllegalStateException("The participants or rounds changed. Please try again.");
+					throw UserError.conflict("The participants or rounds changed. Please try again.");
 				}
 				event.proposal = proposal;
 				return event;
@@ -254,7 +258,7 @@ public final class WebApp {
 		})));
 		app.post("/api/admin/proposal/accept", ctx -> ctx.json(store.update(event -> {
 			if (event.proposal == null) {
-				throw new IllegalStateException("There is no proposal to accept.");
+				throw UserError.conflict("There is no proposal to accept.");
 			}
 			event.rounds.add(event.proposal);
 			event.proposal = null;
@@ -262,7 +266,7 @@ public final class WebApp {
 		})));
 		app.delete("/api/admin/rounds/last", ctx -> ctx.json(store.update(event -> {
 			if (event.rounds.isEmpty()) {
-				throw new IllegalStateException("There is no round to remove.");
+				throw UserError.conflict("There is no round to remove.");
 			}
 			event.rounds.remove(event.rounds.size() - 1);
 			return event;
@@ -284,7 +288,7 @@ public final class WebApp {
 			try {
 				data = ctx.bodyAsClass(EventData.class);
 			} catch (final RuntimeException e) {
-				throw new IllegalArgumentException("This is not a backup file of this app.");
+				throw UserError.bad("This is not a backup file of this app.");
 			}
 			validateBackup(data);
 			GroupingService.fillMissingLanguages(data);
@@ -312,12 +316,12 @@ public final class WebApp {
 
 	private static void validateBackup(final EventData data) {
 		if (data == null || data.participants == null || data.rounds == null || data.topics == null) {
-			throw new IllegalArgumentException("This is not a backup file of this app.");
+			throw UserError.bad("This is not a backup file of this app.");
 		}
 		final Set<String> ids = new HashSet<>();
 		for (final ParticipantData p : data.participants) {
 			if (p.id == null || p.name == null || !ids.add(p.id)) {
-				throw new IllegalArgumentException("The backup file is damaged: participant ids are missing or not unique.");
+				throw UserError.bad("The backup file is damaged: participant ids are missing or not unique.");
 			}
 		}
 	}
@@ -355,8 +359,8 @@ public final class WebApp {
 		final Duration wait = limiter.waitTime(client);
 		if (!wait.isZero() && !wait.isNegative()) {
 			ctx.header("Retry-After", String.valueOf(wait.toSeconds() + 1));
-			throw new TooManyRequestsResponse("Too many wrong passwords. Try again in "
-					+ (wait.toMinutes() + 1) + " minutes.");
+			throw UserError.tooMany("Too many wrong passwords. Try again in {minutes} minutes.", "minutes",
+					wait.toMinutes() + 1);
 		}
 		final BasicAuthCredentials credentials = ctx.basicAuthCredentials();
 		if (credentials != null && ADMIN_USER.equals(credentials.getUsername())
@@ -411,7 +415,7 @@ public final class WebApp {
 
 	private static String register(final EventData event, final RegisterRequest request) {
 		if (event.phase != Phase.OPEN) {
-			throw new IllegalStateException("Registration is closed.");
+			throw UserError.conflict("Registration is closed.");
 		}
 		final ParticipantData participant;
 		if (request.participantId() != null && !request.participantId().isBlank()) {
@@ -424,12 +428,13 @@ public final class WebApp {
 			} else if (event.selfRegistration) {
 				participant = addParticipant(event, name);
 			} else {
-				throw new IllegalArgumentException("Please choose your name from the list.");
+				throw UserError.bad("Please choose your name from the list.");
 			}
 		}
 		if (participant.token != null) {
-			throw new IllegalStateException("\"" + participant.name
-					+ "\" is already taken. If this is you, open your personal link. If not, ask the organizer to free the name.");
+			throw UserError.conflict(
+					"“{name}” is already taken. If this is you, open your personal link. If not, ask the organizer to free the name.",
+					"name", participant.name);
 		}
 		participant.token = newSecret();
 		return participant.token;
@@ -466,19 +471,19 @@ public final class WebApp {
 	private static ParticipantData savePreferences(final EventData event, final ParticipantData me,
 			final Preferences prefs) {
 		if (event.phase != Phase.OPEN) {
-			throw new IllegalStateException("The form is closed. You can no longer change your answers.");
+			throw UserError.conflict("The form is closed. You can no longer change your answers.");
 		}
 		final List<String> friends = validIds(event, me, prefs.friends());
 		final List<String> enemies = validIds(event, me, prefs.enemies());
 		if (enemies.size() > event.maxEnemies) {
-			throw new IllegalArgumentException("You can choose at most " + event.maxEnemies + " people to avoid.");
+			throw UserError.bad("You can choose at most {n} people to avoid.", "n", event.maxEnemies);
 		}
 		if (friends.stream().anyMatch(enemies::contains)) {
-			throw new IllegalArgumentException("A person cannot be in both lists.");
+			throw UserError.bad("A person cannot be in both lists.");
 		}
 		final Set<String> topics = new LinkedHashSet<>(prefs.topics() == null ? List.of() : prefs.topics());
 		if (!event.topics.containsAll(topics)) {
-			throw new IllegalArgumentException("Unknown topic.");
+			throw UserError.bad("Unknown topic.");
 		}
 		me.friends = friends;
 		me.enemies = enemies;
@@ -492,7 +497,7 @@ public final class WebApp {
 		final Set<String> result = new LinkedHashSet<>(ids == null ? List.of() : ids);
 		for (final String id : result) {
 			if (id.equals(me.id) || event.participantById(id).isEmpty()) {
-				throw new IllegalArgumentException("Unknown participant.");
+				throw UserError.bad("Unknown participant.");
 			}
 		}
 		return new ArrayList<>(result);
@@ -500,10 +505,10 @@ public final class WebApp {
 
 	private static EventData applySettings(final EventData event, final Settings settings) {
 		if (settings.maxGroupSize() < 2) {
-			throw new IllegalArgumentException("The maximum group size must be at least 2.");
+			throw UserError.bad("The maximum group size must be at least 2.");
 		}
 		if (settings.maxEnemies() < 0) {
-			throw new IllegalArgumentException("The maximum number of people to avoid must not be negative.");
+			throw UserError.bad("The maximum number of people to avoid must not be negative.");
 		}
 		event.title = settings.title() == null || settings.title().isBlank() ? "Group Selection"
 				: settings.title().trim();
@@ -537,19 +542,20 @@ public final class WebApp {
 				throw new URISyntaxException(url, "not an http address");
 			}
 		} catch (final URISyntaxException e) {
-			throw new IllegalArgumentException("The public address must start with https:// or http://, for example https://laptop.tail1234.ts.net.");
+			throw UserError.bad(
+					"The public address must start with https:// or http://, for example https://laptop.tail1234.ts.net.");
 		}
 		return url;
 	}
 
 	private static ParticipantData participant(final EventData event, final String id) {
-		return event.participantById(id).orElseThrow(() -> new IllegalArgumentException("Unknown participant."));
+		return event.participantById(id).orElseThrow(() -> UserError.bad("Unknown participant."));
 	}
 
 	private static String validName(final String name) {
 		final String trimmed = name == null ? "" : name.trim().replaceAll("\\s+", " ");
 		if (trimmed.isEmpty() || trimmed.length() > MAX_NAME_LENGTH) {
-			throw new IllegalArgumentException("Please enter a name with 1 to " + MAX_NAME_LENGTH + " characters.");
+			throw UserError.bad("Please enter a name with 1 to {max} characters.", "max", MAX_NAME_LENGTH);
 		}
 		return trimmed;
 	}

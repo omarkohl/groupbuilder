@@ -36,11 +36,11 @@ const LANGUAGES = [['BOTH', t('No preference')], ['ENGLISH', t('English')], ['GE
 const app = document.getElementById('app');
 
 // A personal link (?token=…) logs the person in on this device.
+// A join code (?code=…, for example from the QR code) opens the event.
 const params = new URLSearchParams(location.search);
-if (params.get('token')) {
-	localStorage.setItem(TOKEN_KEY, params.get('token'));
-	history.replaceState(null, '', location.pathname);
-}
+if (params.get('token')) localStorage.setItem(TOKEN_KEY, params.get('token'));
+if (params.get('code')) localStorage.setItem(GB.CODE_KEY, params.get('code'));
+if (params.has('token') || params.has('code')) history.replaceState(null, '', location.pathname);
 
 let token = localStorage.getItem(TOKEN_KEY);
 let event = null;
@@ -64,7 +64,7 @@ function forget() {
 
 async function fetchState() {
 	const [e, m] = await Promise.all([
-		api('GET', '/api/event'),
+		api('GET', '/api/event', undefined, auth()),
 		token ? api('GET', '/api/me', undefined, auth()).catch(err => {
 			if (err.status === 401) return null;
 			throw err;
@@ -126,6 +126,8 @@ function render() {
 		parts.push(event.resultsPublished && !isOpen()
 			? `<details class="card"><summary><strong>${t('Your answers')}</strong></summary><div class="stack" style="margin-top:16px">${answers}</div></details>`
 			: answers);
+	} else if (event.locked) {
+		parts.push(renderCode());
 	} else if (isOpen()) {
 		parts.push(renderRegister());
 	} else if (!event.resultsPublished) {
@@ -211,6 +213,17 @@ function groupCards(round, mineIndex) {
 		<div><strong>${t('Group {letter}', {letter: letter(i)})}</strong><div class="topic">${g.topic ? esc(g.topic) : t('No topic suggestion')}</div>
 		<div class="group-lang">${GB.groupBadges(g.language, g.location)}</div></div></div>
 		<ul class="members">${g.members.map(m => memberItem(m)).join('')}</ul></div>`).join('');
+}
+
+/** A join code is set and this browser does not know it yet. */
+function renderCode() {
+	return `<section class="card stack">
+		<div class="card-head" style="margin:0"><div><h2>${t('Enter the join code')}</h2>
+			<p>${t('You find the code on the screen in the room, or ask the organizer.')}</p></div></div>
+		<form class="inline-form" id="codeForm">
+			<input class="input" type="text" id="code" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${t('Join code')}" placeholder="${t('Join code')}" required>
+			<button class="btn" type="submit">${t('Continue')}</button></form>
+	</section>`;
 }
 
 function renderRegister() {
@@ -438,7 +451,18 @@ app.addEventListener('click', async e => {
 	}
 });
 
-app.addEventListener('submit', e => {
+app.addEventListener('submit', async e => {
+	if (e.target.id === 'codeForm') {
+		e.preventDefault();
+		localStorage.setItem(GB.CODE_KEY, document.getElementById('code').value.trim());
+		try {
+			await load();
+			if (event.locked) toast(t('This code is wrong.'), true);
+		} catch (err) {
+			toast(err.message, true);
+		}
+		return;
+	}
 	if (e.target.id !== 'join') return;
 	e.preventDefault();
 	const name = document.getElementById('newName').value.trim();

@@ -55,6 +55,12 @@ const GB = (() => {
 	const searchBox = (id, placeholder) =>
 		`<label class="search">${icons.search}<input class="input" type="search" id="${id}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" autocomplete="off"></label>`;
 
+	/** The join code of the event, if this browser knows it. */
+	const CODE_KEY = 'groupbuilder-code';
+
+	/** The participant link. If the event has a join code, the link contains it, so that people need not type it. */
+	const joinLink = (event, code) => `${baseUrl(event)}/${code ? `?code=${encodeURIComponent(code)}` : ''}`;
+
 	// ---------- Time ----------
 	// Countdowns use the server clock. The offset corrects a wrong clock on this device.
 	let clockOffset = 0;
@@ -83,7 +89,7 @@ const GB = (() => {
 	async function api(method, path, body, headers = {}) {
 		const res = await fetch(path, {
 			method,
-			headers: {'Content-Type': 'application/json', 'X-Lang': lang, ...headers},
+			headers: {'Content-Type': 'application/json', 'X-Lang': lang, 'X-Join-Code': localStorage.getItem(CODE_KEY) || '', ...headers},
 			body: body === undefined ? undefined : JSON.stringify(body),
 		});
 		const serverTime = Number(res.headers.get('X-Server-Time'));
@@ -184,5 +190,5 @@ const GB = (() => {
 	const letter = i => String.fromCharCode(65 + i);
 	const matches = (name, query) => name.toLowerCase().includes(query.trim().toLowerCase());
 
-	return {timerView, timerNote, t, lang, translatePage, langSwitch, esc, avatar, icons, searchBox, api, toast, ask, copy, letter, matches, groupLanguage, groupBadges, baseUrl, isLocal};
+	return {CODE_KEY, joinLink, timerView, timerNote, t, lang, translatePage, langSwitch, esc, avatar, icons, searchBox, api, toast, ask, copy, letter, matches, groupLanguage, groupBadges, baseUrl, isLocal};
 })();

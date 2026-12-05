@@ -275,5 +275,18 @@ const GB_DE = {
 	"Paused": "Pausiert",
 	"There is no round {n}.": "Es gibt keine Runde {n}.",
 	"There is no timer.": "Es gibt keinen Timer.",
-	"Please enter 1 to 600 minutes.": "Bitte gib 1 bis 600 Minuten ein."
+	"Please enter 1 to 600 minutes.": "Bitte gib 1 bis 600 Minuten ein.",
+	"Enter the join code": "Gib den Code ein",
+	"You find the code on the screen in the room, or ask the organizer.": "Du findest den Code auf dem Bildschirm im Raum oder bei der Organisation.",
+	"Join code": "Code",
+	"Continue": "Weiter",
+	"This code is wrong.": "Dieser Code ist falsch.",
+	"This page needs the join code.": "Diese Seite braucht den Code.",
+	"Open it with “Present” on the admin page.": "Öffne sie mit „Präsentieren“ auf der Admin-Seite.",
+	"Join code: {code}": "Code: {code}",
+	"Join code (optional)": "Code zum Mitmachen (optional)",
+	"If set, people need this code to join and to see names and groups. The QR code and the copied link contain it. Show it in the room only.": "Wenn gesetzt, brauchen Leute diesen Code, um mitzumachen und Namen und Gruppen zu sehen. Der QR-Code und der kopierte Link enthalten ihn. Zeige ihn nur im Raum.",
+	"Please enter the join code. You find it on the screen in the room.": "Bitte gib den Code ein. Du findest ihn auf dem Bildschirm im Raum.",
+	"Too many wrong codes. Try again in {minutes} minutes.": "Zu viele falsche Codes. Versuche es in {minutes} Minuten erneut.",
+	"The join code may only have letters, digits and “-”, at most 30.": "Der Code darf nur Buchstaben, Ziffern und „-“ enthalten, höchstens 30."
 };

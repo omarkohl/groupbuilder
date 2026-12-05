@@ -15,7 +15,7 @@
 		<span id="langSwitch"></span>
 		<button class="btn sm secondary" type="button" data-act="copyPublic" data-i18n='Copy <span class="hide-sm">participant</span> link'>Copy <span class="hide-sm">participant</span> link</button>
 		<a class="btn sm secondary" href="/" target="_blank" rel="noopener" data-i18n="Open">Open</a>
-		<a class="btn sm secondary" href="/present" target="_blank" rel="noopener" data-i18n="Present">Present</a>
+		<a class="btn sm secondary" href="/present" id="presentLink" target="_blank" rel="noopener" data-i18n="Present">Present</a>
 	</div>
 </header>
 
@@ -72,6 +72,8 @@
 				<small data-i18n="Shown to participants at the top of the page.">Shown to participants at the top of the page.</small></label>
 			<label class="field"><span data-i18n="Public address">Public address</span><input class="input" id="baseUrl" type="url" inputmode="url" placeholder="https://my-laptop.tail1234.ts.net" autocomplete="off">
 				<small data-i18n="The address that people use to open this app, for example the Tailscale URL. Used for all links and the QR code. If empty, the address in your browser is used.">The address that people use to open this app, for example the Tailscale URL. Used for all links and the QR code. If empty, the address in your browser is used.</small></label>
+			<label class="field"><span data-i18n="Join code (optional)">Join code (optional)</span><input class="input" id="joinCode" maxlength="30" autocomplete="off" spellcheck="false" style="max-width:14em">
+				<small data-i18n="If set, people need this code to join and to see names and groups. The QR code and the copied link contain it. Show it in the room only.">If set, people need this code to join and to see names and groups. The QR code and the copied link contain it. Show it in the room only.</small></label>
 			<label class="field"><span data-i18n="Topics">Topics</span><textarea class="input" id="topics" rows="6"></textarea>
 				<small data-i18n="One topic on each line.">One topic on each line.</small></label>
 			<label class="field"><span data-i18n="Places for the groups (optional)">Places for the groups (optional)</span><textarea class="input" id="locations" rows="4" placeholder="Table 1&#10;Kitchen&#10;Room 2.14"></textarea>
@@ -151,7 +153,7 @@ function settingsBody(overrides = {}) {
 	return {
 		title: state.title, description: state.description, topics: state.topics, locations: state.locations,
 		maxGroupSize: state.maxGroupSize, maxEnemies: state.maxEnemies, selfRegistration: state.selfRegistration,
-		phase: state.phase, resultsPublished: state.resultsPublished, baseUrl: state.baseUrl, ...overrides,
+		phase: state.phase, resultsPublished: state.resultsPublished, baseUrl: state.baseUrl, joinCode: state.joinCode, ...overrides,
 	};
 }
 
@@ -172,6 +174,7 @@ function render() {
 	$('published').checked = state.resultsPublished;
 	$('nextStep').innerHTML = nextStep(answered);
 	$('baseUrlHint').hidden = !(GB.isLocal() && !state.baseUrl);
+	$('presentLink').href = '/present' + (state.joinCode ? `?code=${encodeURIComponent(state.joinCode)}` : '');
 	renderParticipants();
 	renderGroups();
 	updateTimers();
@@ -185,6 +188,7 @@ function renderSettings() {
 	$('maxGroupSize').value = state.maxGroupSize;
 	$('maxEnemies').value = state.maxEnemies;
 	$('baseUrl').value = state.baseUrl;
+	$('joinCode').value = state.joinCode;
 	$('selfRegistration').checked = state.selfRegistration;
 }
 
@@ -371,7 +375,7 @@ $('settings').addEventListener('submit', async e => {
 		title: $('title').value, description: $('description').value, topics: $('topics').value.split('\n'),
 		locations: $('locations').value.split('\n'),
 		maxGroupSize: Number($('maxGroupSize').value), maxEnemies: Number($('maxEnemies').value),
-		selfRegistration: $('selfRegistration').checked, baseUrl: $('baseUrl').value,
+		selfRegistration: $('selfRegistration').checked, baseUrl: $('baseUrl').value, joinCode: $('joinCode').value,
 	}), t('Settings saved'))) renderSettings();
 });
 
@@ -414,7 +418,7 @@ document.body.addEventListener('click', async e => {
 	b.closest('details.menu')?.removeAttribute('open');
 	const p = b.dataset.id && byId(b.dataset.id);
 	switch (b.dataset.act) {
-		case 'copyPublic': copy(GB.baseUrl(state) + '/'); break;
+		case 'copyPublic': copy(GB.joinLink(state, state.joinCode)); break;
 		case 'link': copy(personalLink(p)); break;
 		case 'add': {
 			const r = await ask({title: t('Add names'), text: t('Participants pick their name from this list.'), input: {label: t('One name on each line'), multiline: true}, confirm: t('Add')});

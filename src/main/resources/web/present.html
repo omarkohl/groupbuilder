@@ -34,6 +34,9 @@ const {t, esc, avatar, letter} = GB;
 GB.translatePage();
 document.getElementById('langSwitch').innerHTML = GB.langSwitch();
 let event = null;
+// The admin page opens this page with ?code=… if the event has a join code.
+const params = new URLSearchParams(location.search);
+if (params.get('code')) localStorage.setItem(GB.CODE_KEY, params.get('code'));
 let round = -1;       // Index of the shown round
 let followLast = true; // Jump to a new round when it is published
 let shown = '';
@@ -79,16 +82,23 @@ function render() {
 
 /** Before the groups are published. While the form is open, people can scan the code to join. */
 function waitScreen() {
+	if (event.locked) {
+		return `<div class="present-wait"><h2>${t('This page needs the join code.')}</h2>
+			<p>${t('Open it with “Present” on the admin page.')}</p></div>`;
+	}
 	const joined = event.participants.filter(p => p.claimed).length;
 	if (event.phase !== 'OPEN') {
 		return `<div class="present-wait"><div class="spinner" aria-hidden="true"></div>
 			<h2>${t('The groups will appear here soon.')}</h2><p>${t('This page updates automatically.')}</p></div>`;
 	}
-	const url = GB.baseUrl(event) + '/';
+	const code = event.joinCodeRequired ? localStorage.getItem(GB.CODE_KEY) : '';
+	const url = GB.joinLink(event, code);
+	const shortUrl = GB.baseUrl(event).replace(/^https?:\/\//, '');
 	return `<div class="present-join">
 		<img class="qr" src="/qr.svg?text=${encodeURIComponent(url)}" alt="${t('QR code for {url}', {url: esc(url)})}">
 		<div><h2>${t('Scan to join')}</h2>
-			<p>${t('Or open {url}', {url: `<strong class="url">${esc(url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</strong>`})}</p>
+			<p>${t('Or open {url}', {url: `<strong class="url">${esc(shortUrl)}</strong>`})}</p>
+			${code ? `<p>${t('Join code: {code}', {code: `<strong class="url code">${esc(code)}</strong>`})}</p>` : ''}
 			<p class="joined">${joined === 1 ? t('{n} person has joined', {n: '<b>1</b>'}) : t('{n} people have joined', {n: `<b>${joined}</b>`})}</p>
 			<p class="muted">${t('The groups appear here when they are ready.')}</p></div></div>`;
 }

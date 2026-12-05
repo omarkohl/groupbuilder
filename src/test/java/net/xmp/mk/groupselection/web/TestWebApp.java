@@ -398,6 +398,34 @@ public class TestWebApp {
 	}
 
 	@Test
+	public void joinCodeHidesNamesAndIsNeededToJoin() throws Exception {
+		final String ann = register("Ann");
+		settings(Map.of("joinCode", "Owl-7"));
+
+		JsonNode event = user("GET", "/api/event", null, null).json();
+		assertThat(event.get("locked").asBoolean()).isTrue();
+		assertThat(event.get("participants")).isEmpty();
+		assertThat(user("POST", "/api/register", null, Map.of("name", "Bob")).code()).isEqualTo(400);
+
+		event = call("GET", "/api/event", "X-Join-Code", "owl-7", null).json();
+		assertThat(event.get("locked").asBoolean()).as("case is ignored").isFalse();
+		assertThat(event.get("participants")).hasSize(1);
+		assertThat(call("POST", "/api/register", "X-Join-Code", "OWL-7", Map.of("name", "Bob")).code()).isEqualTo(200);
+		assertThat(user("GET", "/api/event", ann, null).json().get("locked").asBoolean())
+				.as("people who joined keep access").isFalse();
+
+		for (int i = 0; i < LoginLimiter.MAX_FAILURES; i++) {
+			call("GET", "/api/event", "X-Join-Code", "guess" + i, null);
+		}
+		assertThat(call("GET", "/api/event", "X-Join-Code", "Owl-7", null).code()).as("guessing is blocked")
+				.isEqualTo(429);
+
+		final Map<String, Object> bad = new java.util.HashMap<>(Map.of("maxGroupSize", 6, "maxEnemies", 3,
+				"selfRegistration", true, "phase", "OPEN", "resultsPublished", false, "joinCode", "a b"));
+		assertThat(admin("PUT", "/api/admin/settings", bad).code()).isEqualTo(400);
+	}
+
+	@Test
 	public void stateSurvivesRestart() throws Exception {
 		register("Ann");
 		final String name = new Store(dataFile).read(e -> e.participants.get(0).name);

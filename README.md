@@ -127,6 +127,11 @@ Notes:
   `ADMIN_PASSWORD`. Use a long random password. After 10 wrong passwords in
   15 minutes, the app blocks that client for the rest of the 15 minutes. It
   finds the client in the `X-Forwarded-For` header that Tailscale sets.
+- With Funnel, anybody with the link can open the participant page. To keep
+  strangers out, set a join code (Settings). Without the code, nobody sees
+  names or groups or can join. The QR code on `/present`, the "Present"
+  button and the copied participant link contain the code. Show it only in
+  the room. Wrong codes are blocked like wrong passwords.
 - Tailscale gives HTTPS. The app itself uses plain HTTP on `localhost`.
 
 ## Develop

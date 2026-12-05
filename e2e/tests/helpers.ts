@@ -14,6 +14,7 @@ export type Settings = {
   phase?: 'OPEN' | 'CLOSED';
   resultsPublished?: boolean;
   baseUrl?: string;
+  joinCode?: string;
 };
 
 const defaults: Required<Settings> = {
@@ -27,6 +28,7 @@ const defaults: Required<Settings> = {
   phase: 'OPEN',
   resultsPublished: false,
   baseUrl: '',
+  joinCode: '',
 };
 
 async function ok(response: Promise<import('@playwright/test').APIResponse>) {

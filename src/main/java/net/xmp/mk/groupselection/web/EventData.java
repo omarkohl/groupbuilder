@@ -28,6 +28,13 @@ public class EventData {
 	public boolean resultsPublished = false;
 	/** Address that people use to open the app, for example https://laptop.tail1234.ts.net. Empty: not set. */
 	public String baseUrl = "";
+	/** If not empty, people need this code to join and to see names and groups. */
+	public String joinCode = "";
+
+	/** True if the code opens the event: no code is set, or the code is right (case is ignored). */
+	public boolean codeMatches(final String code) {
+		return joinCode.isEmpty() || code != null && joinCode.equalsIgnoreCase(code.trim());
+	}
 	public List<ParticipantData> participants = new ArrayList<>();
 	public List<RoundData> rounds = new ArrayList<>();
 	/** Not yet accepted grouping for the next round, or null. */

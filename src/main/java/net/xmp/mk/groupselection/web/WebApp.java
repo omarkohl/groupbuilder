@@ -56,7 +56,7 @@ public final class WebApp {
 
 	public record PublicEvent(String title, String description, String baseUrl, List<String> topics, int maxEnemies,
 			boolean selfRegistration, Phase phase, boolean resultsPublished, List<PersonRef> participants,
-			List<List<GroupView>> results, Timer timer) {
+			List<List<GroupView>> results, Timer timer, boolean joinCodeRequired, boolean locked) {
 	}
 
 	public record Me(String id, String name, boolean submitted, List<String> friends, List<String> enemies,
@@ -71,7 +71,7 @@ public final class WebApp {
 
 	public record Settings(String title, String description, List<String> topics, List<String> locations,
 			int maxGroupSize, int maxEnemies, boolean selfRegistration, Phase phase, boolean resultsPublished,
-			String baseUrl) {
+			String baseUrl, String joinCode) {
 	}
 
 	public record NamesRequest(List<String> names) {
@@ -119,15 +119,16 @@ public final class WebApp {
 		final String de = resource("web/de.js");
 
 		final LoginLimiter limiter = new LoginLimiter(clock);
+		final LoginLimiter codeLimiter = new LoginLimiter(clock);
 		return Javalin.create(config -> {
 			config.startup.showJavalinBanner = false;
-			registerRoutes(config.routes, store, adminPassword, limiter, clock, participantPage, presentPage, adminPage, css, js,
+			registerRoutes(config.routes, store, adminPassword, limiter, codeLimiter, clock, participantPage, presentPage, adminPage, css, js,
 					de);
 		});
 	}
 
 	private static void registerRoutes(final RoutesConfig app, final Store store, final String adminPassword,
-			final LoginLimiter limiter, final Clock clock,
+			final LoginLimiter limiter, final LoginLimiter codeLimiter, final Clock clock,
 			final String participantPage, final String presentPage, final String adminPage, final String css,
 			final String js, final String de) {
 
@@ -156,10 +157,15 @@ public final class WebApp {
 		app.get("/app.js", ctx -> ctx.contentType("text/javascript; charset=utf-8").result(js));
 
 		// Participants
-		app.get("/api/event", ctx -> ctx.json(store.read(WebApp::publicEvent)));
+		app.get("/api/event", ctx -> ctx.json(store.read(event -> publicEvent(event, unlocked(event, ctx, codeLimiter)))));
 		app.post("/api/register", ctx -> {
 			final RegisterRequest request = ctx.bodyAsClass(RegisterRequest.class);
-			ctx.json(Map.of("token", store.update(event -> register(event, request))));
+			ctx.json(Map.of("token", store.update(event -> {
+				if (!unlocked(event, ctx, codeLimiter)) {
+					throw UserError.bad("Please enter the join code. You find it on the screen in the room.");
+				}
+				return register(event, request);
+			})));
 		});
 		app.get("/api/me", ctx -> ctx.json(store.read(event -> toMe(me(event, ctx)))));
 		app.put("/api/me", ctx -> {
@@ -446,11 +452,15 @@ public final class WebApp {
 		return ctx.ip();
 	}
 
-	static PublicEvent publicEvent(final EventData event) {
-		final List<PersonRef> people = event.participants.stream()
-				.map(p -> new PersonRef(p.id, p.name, p.token != null)).collect(Collectors.toList());
+	/**
+	 * The event as participants see it. Without the join code (if one is set), names and groups are hidden, so
+	 * strangers with the link learn nothing.
+	 */
+	static PublicEvent publicEvent(final EventData event, final boolean unlocked) {
+		final List<PersonRef> people = unlocked ? event.participants.stream()
+				.map(p -> new PersonRef(p.id, p.name, p.token != null)).collect(Collectors.toList()) : List.of();
 		List<List<GroupView>> results = null;
-		if (event.resultsPublished) {
+		if (event.resultsPublished && unlocked) {
 			final Map<String, String> names = new HashMap<>();
 			event.participants.forEach(p -> names.put(p.id, p.name));
 			results = new ArrayList<>();
@@ -466,7 +476,8 @@ public final class WebApp {
 			}
 		}
 		return new PublicEvent(event.title, event.description, event.baseUrl, event.topics, event.maxEnemies,
-				event.selfRegistration, event.phase, event.resultsPublished, people, results, event.timer);
+				event.selfRegistration, event.phase, event.resultsPublished, people, results, event.timer,
+				!event.joinCode.isEmpty(), !unlocked);
 	}
 
 	private static String register(final EventData event, final RegisterRequest request) {
@@ -578,7 +589,36 @@ public final class WebApp {
 		event.phase = settings.phase() == null ? Phase.OPEN : settings.phase();
 		event.resultsPublished = settings.resultsPublished();
 		event.baseUrl = validBaseUrl(settings.baseUrl());
+		event.joinCode = settings.joinCode() == null ? "" : settings.joinCode().trim();
+		if (event.joinCode.length() > 30 || !event.joinCode.matches("[\\p{L}\\p{N}-]*")) {
+			throw UserError.bad("The join code may only have letters, digits and “-”, at most 30.");
+		}
 		return event;
+	}
+
+	/**
+	 * True if the request may see names and groups: no join code is set, the person has joined (token), or the
+	 * X-Join-Code header is right. Wrong codes count like wrong passwords, so that nobody can try all codes.
+	 */
+	private static boolean unlocked(final EventData event, final Context ctx, final LoginLimiter codeLimiter) {
+		if (event.joinCode.isEmpty() || event.participantByToken(ctx.header(TOKEN_HEADER)).isPresent()) {
+			return true;
+		}
+		final String code = ctx.header("X-Join-Code");
+		if (code == null || code.isBlank()) {
+			return false;
+		}
+		final String client = clientAddress(ctx);
+		final Duration wait = codeLimiter.waitTime(client);
+		if (!wait.isZero() && !wait.isNegative()) {
+			throw UserError.tooMany("Too many wrong codes. Try again in {minutes} minutes.", "minutes",
+					wait.toMinutes() + 1);
+		}
+		if (event.codeMatches(code)) {
+			return true;
+		}
+		codeLimiter.failed(client);
+		return false;
 	}
 
 	private static Timer timer(final EventData event) {

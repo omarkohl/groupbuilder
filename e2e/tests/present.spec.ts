@@ -63,4 +63,33 @@ test.describe('presenter mode', () => {
     await page.goto(`/?token=${token}`);
     await expect(page.locator('.linkbox')).toContainText('https://laptop.tail1234.ts.net/?token=');
   });
+
+  test('with a join code, the QR code and the admin link contain it', async ({ browser, page }, testInfo) => {
+    await admin.settings({ maxGroupSize: 3, phase: 'OPEN', joinCode: 'OWL7' });
+
+    // Without the code, a visitor sees no names.
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Enter the join code' })).toBeVisible();
+    await page.getByLabel('Join code').fill('nope');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByText('This code is wrong.')).toBeVisible();
+    await page.getByLabel('Join code').fill('owl7');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByRole('heading', { name: 'Who are you?' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ann' })).toBeVisible();
+
+    // The projector page opened from the admin page shows the code and puts it in the QR code.
+    const projector = await (await browser.newContext({ baseURL: testInfo.project.use.baseURL })).newPage();
+    await projector.goto('/present');
+    await expect(projector.getByRole('heading', { name: 'This page needs the join code.' })).toBeVisible();
+    await projector.goto('/present?code=OWL7');
+    await expect(projector.getByText('Join code: OWL7')).toBeVisible();
+    await expect(projector.locator('img.qr')).toHaveAttribute('alt', /\?code=OWL7$/);
+
+    // A QR code link opens the event directly.
+    const phone = await (await browser.newContext({ baseURL: testInfo.project.use.baseURL })).newPage();
+    await phone.goto('/?code=OWL7');
+    await expect(phone.getByRole('heading', { name: 'Who are you?' })).toBeVisible();
+    await expect(phone).toHaveURL(/\/$/);
+  });
 });

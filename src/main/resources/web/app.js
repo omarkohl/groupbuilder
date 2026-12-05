@@ -55,12 +55,39 @@ const GB = (() => {
 	const searchBox = (id, placeholder) =>
 		`<label class="search">${icons.search}<input class="input" type="search" id="${id}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" autocomplete="off"></label>`;
 
+	// ---------- Time ----------
+	// Countdowns use the server clock. The offset corrects a wrong clock on this device.
+	let clockOffset = 0;
+	const serverNow = () => Date.now() + clockOffset;
+
+	/** State of a round timer now: remaining milliseconds, display text, and the local end time. */
+	function timerView(timer) {
+		const remaining = timer.running ? Math.max(0, timer.endsAt - serverNow()) : timer.remainingMillis;
+		const seconds = Math.ceil(remaining / 1000);
+		const h = Math.floor(seconds / 3600), m = Math.floor(seconds / 60) % 60, sec = seconds % 60;
+		const pad = n => String(n).padStart(2, '0');
+		return {
+			remaining,
+			over: remaining <= 0,
+			text: h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`,
+			endsAt: new Date(Date.now() + remaining).toLocaleTimeString(lang, {hour: '2-digit', minute: '2-digit'}),
+		};
+	}
+
+	/** Short status of a timer, for example "Ends at 15:30." */
+	function timerNote(timer, view = timerView(timer)) {
+		if (view.over) return t('Time is up. Please come back.');
+		return timer.running ? t('Ends at {time}.', {time: view.endsAt}) : t('Paused');
+	}
+
 	async function api(method, path, body, headers = {}) {
 		const res = await fetch(path, {
 			method,
 			headers: {'Content-Type': 'application/json', 'X-Lang': lang, ...headers},
 			body: body === undefined ? undefined : JSON.stringify(body),
 		});
+		const serverTime = Number(res.headers.get('X-Server-Time'));
+		if (serverTime) clockOffset = serverTime - Date.now();
 		const data = await res.json().catch(() => ({}));
 		if (!res.ok) {
 			const error = new Error(data.error || data.title || t('Something went wrong ({status}).', {status: res.status}));
@@ -157,5 +184,5 @@ const GB = (() => {
 	const letter = i => String.fromCharCode(65 + i);
 	const matches = (name, query) => name.toLowerCase().includes(query.trim().toLowerCase());
 
-	return {t, lang, translatePage, langSwitch, esc, avatar, icons, searchBox, api, toast, ask, copy, letter, matches, groupLanguage, groupBadges, baseUrl, isLocal};
+	return {timerView, timerNote, t, lang, translatePage, langSwitch, esc, avatar, icons, searchBox, api, toast, ask, copy, letter, matches, groupLanguage, groupBadges, baseUrl, isLocal};
 })();

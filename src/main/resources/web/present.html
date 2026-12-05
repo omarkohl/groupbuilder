@@ -14,6 +14,11 @@
 		<p class="eyebrow" id="roundLabel" data-i18n="Groups">Groups</p>
 		<h1 id="title">&nbsp;</h1>
 	</div>
+	<div class="present-timer" id="timer" hidden>
+		<span class="timer-round" id="timerRound"></span>
+		<span class="timer-time" id="timerTime"></span>
+		<span class="timer-note" id="timerNote"></span>
+	</div>
 	<nav class="present-nav" data-i18n-aria-label="Rounds" aria-label="Rounds">
 		<span id="langSwitch"></span>
 		<button class="btn secondary" type="button" id="prev" data-i18n-aria-label="Previous round" aria-label="Previous round" hidden>‹</button>
@@ -41,7 +46,10 @@ async function load() {
 	}
 	const count = event.results?.length ?? 0;
 	if (followLast || round >= count) round = count - 1;
+	// Show the round that runs now.
+	if (followLast && event.timer && event.timer.round <= count) round = event.timer.round - 1;
 	render();
+	updateTimer();
 }
 
 function render() {
@@ -84,6 +92,19 @@ function waitScreen() {
 			<p class="joined">${joined === 1 ? t('{n} person has joined', {n: '<b>1</b>'}) : t('{n} people have joined', {n: `<b>${joined}</b>`})}</p>
 			<p class="muted">${t('The groups appear here when they are ready.')}</p></div></div>`;
 }
+
+function updateTimer() {
+	const box = document.getElementById('timer');
+	box.hidden = !event?.timer;
+	if (box.hidden) return;
+	const view = GB.timerView(event.timer);
+	document.getElementById('timerRound').textContent = t('Round {n}', {n: event.timer.round});
+	document.getElementById('timerTime').textContent = view.text;
+	document.getElementById('timerNote').textContent = GB.timerNote(event.timer, view);
+	box.classList.toggle('over', view.over);
+	box.classList.toggle('paused', !event.timer.running);
+}
+setInterval(updateTimer, 1000);
 
 function go(delta) {
 	const count = event?.results?.length ?? 0;

@@ -377,13 +377,39 @@ body.has-savebar .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
 @keyframes shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
+/* Round timer */
+.timer-card { text-align: center; border: 2px solid var(--accent); }
+.timer-head { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; }
+.timer-time { font-size: clamp(2.8rem, 14vw, 4.5rem); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; margin: 8px 0 4px; color: var(--accent); }
+.timer-note { color: var(--muted); font-weight: 600; }
+.timer-card.paused .timer-time, .present-timer.paused .timer-time { color: var(--muted); }
+.timer-card.over { border-color: var(--bad); }
+.timer-card.over .timer-time, .timer-card.over .timer-note, .present-timer.over .timer-time { color: var(--bad); }
+
+/* Admin timer controls */
+.timer-ctl { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+.timer-ctl .timer-time { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); }
+.timer-ctl .btn-row { margin: 0; }
+.timer-ctl .minutes { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.timer-ctl .minutes .input { width: 5.5em; padding-top: 6px; padding-bottom: 6px; }
+.timer-notice { font-weight: 600; font-variant-numeric: tabular-nums; }
+
 /* Presenter mode: big type for a projector, all groups on one screen if possible */
 body.present { min-height: 100vh; display: flex; flex-direction: column; font-size: clamp(1rem, 1.4vw, 1.6rem); }
 .present-head { background: var(--hero); color: #fff; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: clamp(16px, 2.5vw, 36px) clamp(16px, 3vw, 48px); }
 .present-head > div { flex: 1; min-width: 0; }
+.present-head > .present-timer { flex: 0 0 auto; }
 .present-head .eyebrow { font-size: .8em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
 .present-head h1 { font-size: clamp(1.6rem, 3.6vw, 3.4rem); line-height: 1.1; margin-top: 4px; }
-.present-nav { display: flex; gap: 8px; }
+.present-nav { display: flex; gap: 8px; align-items: center; }
+.present-timer { display: grid; justify-items: center; text-align: center; line-height: 1.15; padding: 0 clamp(8px, 2vw, 32px); }
+.present-timer .timer-round { font-size: .8em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.present-timer .timer-time { font-size: clamp(2.4rem, 6vw, 5.5rem); font-weight: 800; font-variant-numeric: tabular-nums; color: #fff; }
+.present-timer .timer-note { font-size: .9em; font-weight: 600; opacity: .9; color: #fff; }
+.present-timer.paused .timer-time { color: rgba(255, 255, 255, .6); }
+.present-timer.over .timer-time { color: #ffe0e0; animation: blink 1s steps(2, start) infinite; }
+@keyframes blink { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .present-timer.over .timer-time { animation: none; } }
 .present-nav .btn { background: rgba(255, 255, 255, .16); color: #fff; border-color: rgba(255, 255, 255, .35); }
 .present-nav .btn:hover:not(:disabled) { background: rgba(255, 255, 255, .28); }
 .present-nav .btn[aria-label] { font-size: 1.5rem; line-height: 1; min-width: 48px; }

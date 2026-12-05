@@ -32,6 +32,23 @@ public class EventData {
 	public List<RoundData> rounds = new ArrayList<>();
 	/** Not yet accepted grouping for the next round, or null. */
 	public RoundData proposal;
+	/** Countdown of the running round, or null. */
+	public Timer timer;
+
+	/** A countdown for one round. The admin starts, pauses and resumes it. */
+	public static class Timer {
+		/** Number of the round, from 1. */
+		public int round;
+		public boolean running;
+		/** When the time is up, in epoch milliseconds. Only valid while running. */
+		public long endsAt;
+		/** Time left while paused. */
+		public long remainingMillis;
+
+		public long remaining(final long now) {
+			return running ? Math.max(0, endsAt - now) : remainingMillis;
+		}
+	}
 
 	/** The place of the group with this index, or null. */
 	public String locationOf(final int groupIndex) {
@@ -73,6 +90,8 @@ public class EventData {
 		public int conflicts;
 		/** How well the round meets the wishes. Null for rounds made before this was added. */
 		public Quality quality;
+		/** Length of the round for the timer, or 0 if not set yet. */
+		public int minutes;
 	}
 
 	/** How well a round meets the wishes of its members. */

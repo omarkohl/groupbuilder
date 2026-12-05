@@ -258,5 +258,22 @@ const GB_DE = {
 	"The maximum group size must be at least 2.": "Die maximale Gruppengröße muss mindestens 2 sein.",
 	"The maximum number of people to avoid must not be negative.": "Die maximale Zahl für „Lieber nicht“ darf nicht negativ sein.",
 	"The public address must start with https:// or http://, for example https://laptop.tail1234.ts.net.": "Die öffentliche Adresse muss mit https:// oder http:// beginnen, zum Beispiel https://laptop.tail1234.ts.net.",
-	"Please enter a name with 1 to {max} characters.": "Bitte gib einen Namen mit 1 bis {max} Zeichen ein."
+	"Please enter a name with 1 to {max} characters.": "Bitte gib einen Namen mit 1 bis {max} Zeichen ein.",
+	"Pause": "Pausieren",
+	"Resume": "Fortsetzen",
+	"1 minute more": "1 Minute mehr",
+	"1 minute less": "1 Minute weniger",
+	"Stop timer": "Timer beenden",
+	"Timer": "Timer",
+	"Minutes for round {n}": "Minuten für Runde {n}",
+	"min": "Min.",
+	"Start timer": "Timer starten",
+	"Round {n}: {time} · {note}": "Runde {n}: {time} · {note}",
+	"Timer started": "Timer gestartet",
+	"Time is up. Please come back.": "Die Zeit ist um. Bitte komm zurück.",
+	"Ends at {time}.": "Endet um {time}.",
+	"Paused": "Pausiert",
+	"There is no round {n}.": "Es gibt keine Runde {n}.",
+	"There is no timer.": "Es gibt keinen Timer.",
+	"Please enter 1 to 600 minutes.": "Bitte gib 1 bis 600 Minuten ein."
 };

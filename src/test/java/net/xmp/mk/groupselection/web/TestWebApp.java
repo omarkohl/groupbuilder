@@ -11,6 +11,10 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +38,23 @@ public class TestWebApp {
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 	private final HttpClient http = HttpClient.newHttpClient();
 	private Path dataFile;
+	private Instant now = Instant.parse("2026-06-01T18:00:00Z");
+	private final Clock clock = new Clock() {
+		@Override
+		public Instant instant() {
+			return now;
+		}
+
+		@Override
+		public ZoneId getZone() {
+			return ZoneOffset.UTC;
+		}
+
+		@Override
+		public Clock withZone(final ZoneId zone) {
+			return this;
+		}
+	};
 	private Javalin app;
 
 	private record Res(int code, String body) {
@@ -45,7 +66,7 @@ public class TestWebApp {
 	@Before
 	public void setUp() throws IOException {
 		dataFile = Files.createTempDirectory("groupbuilder").resolve("data.json");
-		app = WebApp.create(new Store(dataFile), PASSWORD).start(0);
+		app = WebApp.create(new Store(dataFile), PASSWORD, clock).start(0);
 	}
 
 	@After
@@ -340,6 +361,40 @@ public class TestWebApp {
 		assertThat(german.json().get("error").asText()).startsWith("„Ann“ ist schon vergeben.");
 		assertThat(user("POST", "/api/register", null, Map.of("name", "Ann")).json().get("error").asText())
 				.startsWith("“Ann” is already taken.");
+	}
+
+	@Test
+	public void timerRunsPausesAndResumes() throws Exception {
+		for (final String name : List.of("Ann", "Bob")) {
+			register(name);
+		}
+		settings(Map.of("phase", "CLOSED"));
+		admin("POST", "/api/admin/proposal", null);
+		admin("POST", "/api/admin/proposal/accept", null);
+		assertThat(admin("PUT", "/api/admin/timer", Map.of("round", 2, "minutes", 10)).code()).isEqualTo(400);
+
+		JsonNode state = admin("PUT", "/api/admin/timer", Map.of("round", 1, "minutes", 20)).json();
+		assertThat(state.get("rounds").get(0).get("minutes").asInt()).as("the round remembers its length").isEqualTo(20);
+		now = now.plusSeconds(5 * 60);
+		state = admin("POST", "/api/admin/timer/pause", null).json();
+		assertThat(state.get("timer").get("running").asBoolean()).isFalse();
+		assertThat(state.get("timer").get("remainingMillis").asLong()).isEqualTo(15 * 60_000L);
+
+		now = now.plusSeconds(60 * 60); // Paused time does not count.
+		state = admin("POST", "/api/admin/timer/resume", null).json();
+		assertThat(state.get("timer").get("endsAt").asLong()).isEqualTo(now.toEpochMilli() + 15 * 60_000L);
+		state = admin("POST", "/api/admin/timer/add", Map.of("minutes", 2)).json();
+		assertThat(state.get("timer").get("endsAt").asLong()).isEqualTo(now.toEpochMilli() + 17 * 60_000L);
+
+		final var response = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + app.port() + "/api/event"))
+				.build(), BodyHandlers.ofString());
+		assertThat(response.headers().firstValue("X-Server-Time")).hasValue(String.valueOf(now.toEpochMilli()));
+		assertThat(MAPPER.readTree(response.body()).get("timer").get("round").asInt()).isEqualTo(1);
+
+		admin("DELETE", "/api/admin/rounds/last", null);
+		assertThat(admin("GET", "/api/admin/state", null).json().get("timer").isNull()).as("removed with its round")
+				.isTrue();
+		assertThat(admin("POST", "/api/admin/timer/pause", null).code()).isEqualTo(409);
 	}
 
 	@Test

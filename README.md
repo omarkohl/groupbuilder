@@ -38,6 +38,10 @@ Workflow:
 6. Turn on "Groups visible". Each participant sees their own group. To show
    all groups on a projector, open `/present` ("Present" on the admin page).
    Use the arrow keys to change the round, and `f` for full screen.
+7. Optional: start a timer for a round (Groups → round card → minutes →
+   "Start timer"). Phones and the projector show the countdown and when the
+   round ends. You can pause, resume, add or remove minutes, and stop it.
+   Each round remembers its length.
 
 Data: Settings → "Download backup" saves everything in one JSON file.
 "Restore backup" loads it again. "Start a new event" keeps the names and

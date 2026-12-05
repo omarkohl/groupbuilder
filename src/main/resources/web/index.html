@@ -90,18 +90,25 @@ async function load() {
 }
 
 // Keep the page current (for example, when the groups are published), without disturbing the user.
-setInterval(async () => {
-	if (dirty || document.hidden || document.querySelector('dialog[open]')
-		|| document.activeElement?.matches('input[type=search], input[type=text]')) return;
-	try {
-		await fetchState();
-		const snapshot = JSON.stringify([event, me]);
-		if (snapshot !== lastSnapshot) {
-			lastSnapshot = snapshot;
-			render();
-		}
-	} catch { /* Try again later. */ }
-}, 15000);
+// While a timer exists, check more often, so that a pause shows soon.
+async function poll() {
+	if (!(dirty || document.hidden || document.querySelector('dialog[open]')
+		|| document.activeElement?.matches('input[type=search], input[type=text]'))) {
+		try {
+			await fetchState();
+			const snapshot = JSON.stringify([event, me]);
+			if (snapshot !== lastSnapshot) {
+				lastSnapshot = snapshot;
+				render();
+			}
+		} catch { /* Try again later. */ }
+	}
+	setTimeout(poll, event?.timer ? 5000 : 15000);
+}
+setTimeout(poll, 5000);
+
+// The countdown changes every second without a new render.
+setInterval(updateTimer, 1000);
 
 // ---------- Rendering ----------
 
@@ -111,6 +118,7 @@ function render() {
 	document.getElementById('description').textContent = event.description;
 
 	const parts = [];
+	if (event.timer) parts.push(renderTimer());
 	if (event.resultsPublished) parts.push(renderResults());
 	if (me) {
 		parts.push(renderMe());
@@ -132,6 +140,7 @@ function render() {
 	document.body.classList.toggle('has-savebar', showBar);
 	updateSaveState();
 	restoreSearch();
+	updateTimer();
 }
 
 function restoreSearch() {
@@ -139,6 +148,29 @@ function restoreSearch() {
 		const el = document.getElementById(id);
 		if (el) el.value = query[key];
 	}
+}
+
+/** The countdown of the current round, so that people know when to come back. */
+function renderTimer() {
+	const n = event.timer.round;
+	const round = event.resultsPublished && event.results?.[n - 1];
+	const mine = round && me ? round.findIndex(g => g.members.some(m => m.id === me.id)) : -1;
+	const where = mine >= 0 ? [t('Group {letter}', {letter: letter(mine)}), round[mine].location].filter(Boolean).map(esc).join(' · ') : '';
+	return `<section class="card timer-card" id="timerCard" aria-live="off">
+		<p class="timer-head"><span class="pill accent">${t('Round {n}', {n})}</span>${where ? `<span>${where}</span>` : ''}</p>
+		<div class="timer-time" id="timerTime"></div>
+		<p class="timer-note" id="timerNote"></p>
+	</section>`;
+}
+
+function updateTimer() {
+	const card = document.getElementById('timerCard');
+	if (!card || !event?.timer) return;
+	const view = GB.timerView(event.timer);
+	document.getElementById('timerTime').textContent = view.text;
+	document.getElementById('timerNote').textContent = GB.timerNote(event.timer, view);
+	card.classList.toggle('over', view.over);
+	card.classList.toggle('paused', !event.timer.running);
 }
 
 function renderResults() {

@@ -37,6 +37,7 @@ import net.xmp.mk.groupselection.web.EventData.GroupLanguage;
 import net.xmp.mk.groupselection.web.EventData.ParticipantData;
 import net.xmp.mk.groupselection.web.EventData.Phase;
 import net.xmp.mk.groupselection.web.EventData.RoundData;
+import net.xmp.mk.groupselection.web.EventData.Timer;
 
 /** Web UI and JSON API that replace the Tally form. */
 public final class WebApp {
@@ -55,7 +56,7 @@ public final class WebApp {
 
 	public record PublicEvent(String title, String description, String baseUrl, List<String> topics, int maxEnemies,
 			boolean selfRegistration, Phase phase, boolean resultsPublished, List<PersonRef> participants,
-			List<List<GroupView>> results) {
+			List<List<GroupView>> results, Timer timer) {
 	}
 
 	public record Me(String id, String name, boolean submitted, List<String> friends, List<String> enemies,
@@ -80,6 +81,9 @@ public final class WebApp {
 	}
 
 	public record PresenceRequest(List<String> ids, boolean here) {
+	}
+
+	public record TimerRequest(int round, int minutes) {
 	}
 
 	private WebApp() {
@@ -117,13 +121,13 @@ public final class WebApp {
 		final LoginLimiter limiter = new LoginLimiter(clock);
 		return Javalin.create(config -> {
 			config.startup.showJavalinBanner = false;
-			registerRoutes(config.routes, store, adminPassword, limiter, participantPage, presentPage, adminPage, css, js,
+			registerRoutes(config.routes, store, adminPassword, limiter, clock, participantPage, presentPage, adminPage, css, js,
 					de);
 		});
 	}
 
 	private static void registerRoutes(final RoutesConfig app, final Store store, final String adminPassword,
-			final LoginLimiter limiter,
+			final LoginLimiter limiter, final Clock clock,
 			final String participantPage, final String presentPage, final String adminPage, final String css,
 			final String js, final String de) {
 
@@ -134,6 +138,8 @@ public final class WebApp {
 		app.exception(IllegalStateException.class,
 				(e, ctx) -> ctx.status(409).json(Map.of("error", e.getMessage())));
 
+		// The pages use the server time for countdowns, so that a wrong clock on a phone does not matter.
+		app.before("/api/*", ctx -> ctx.header("X-Server-Time", String.valueOf(clock.millis())));
 		app.before("/admin", ctx -> requireAdmin(ctx, adminPassword, limiter));
 		app.before("/api/admin/*", ctx -> requireAdmin(ctx, adminPassword, limiter));
 
@@ -269,6 +275,9 @@ public final class WebApp {
 				throw UserError.conflict("There is no round to remove.");
 			}
 			event.rounds.remove(event.rounds.size() - 1);
+			if (event.timer != null && event.timer.round > event.rounds.size()) {
+				event.timer = null;
+			}
 			return event;
 		})));
 		app.post("/api/admin/reset", ctx -> {
@@ -279,6 +288,52 @@ public final class WebApp {
 				ctx.json(store.read(event -> event));
 			}
 		});
+		// Timer of a round
+		app.put("/api/admin/timer", ctx -> {
+			final TimerRequest request = ctx.bodyAsClass(TimerRequest.class);
+			ctx.json(store.update(event -> {
+				if (request.round() < 1 || request.round() > event.rounds.size()) {
+					throw UserError.bad("There is no round {n}.", "n", request.round());
+				}
+				final int minutes = validMinutes(request.minutes());
+				event.rounds.get(request.round() - 1).minutes = minutes;
+				event.timer = new Timer();
+				event.timer.round = request.round();
+				event.timer.running = true;
+				event.timer.endsAt = clock.millis() + minutes * 60_000L;
+				return event;
+			}));
+		});
+		app.post("/api/admin/timer/pause", ctx -> ctx.json(store.update(event -> {
+			final Timer timer = timer(event);
+			timer.remainingMillis = timer.remaining(clock.millis());
+			timer.running = false;
+			return event;
+		})));
+		app.post("/api/admin/timer/resume", ctx -> ctx.json(store.update(event -> {
+			final Timer timer = timer(event);
+			if (!timer.running) {
+				timer.endsAt = clock.millis() + timer.remainingMillis;
+				timer.running = true;
+			}
+			return event;
+		})));
+		app.post("/api/admin/timer/add", ctx -> {
+			final TimerRequest request = ctx.bodyAsClass(TimerRequest.class);
+			ctx.json(store.update(event -> {
+				final Timer timer = timer(event);
+				final long now = clock.millis();
+				final long remaining = Math.max(0, timer.remaining(now) + request.minutes() * 60_000L);
+				timer.remainingMillis = remaining;
+				timer.endsAt = now + remaining;
+				return event;
+			}));
+		});
+		app.delete("/api/admin/timer", ctx -> ctx.json(store.update(event -> {
+			event.timer = null;
+			return event;
+		})));
+
 		app.get("/api/admin/backup", ctx -> {
 			ctx.header("Content-Disposition", "attachment; filename=\"groupbuilder-backup-" + LocalDate.now() + ".json\"");
 			ctx.json(store.read(event -> event));
@@ -309,6 +364,7 @@ public final class WebApp {
 		}
 		event.rounds = new ArrayList<>();
 		event.proposal = null;
+		event.timer = null;
 		event.phase = Phase.OPEN;
 		event.resultsPublished = false;
 		return event;
@@ -410,7 +466,7 @@ public final class WebApp {
 			}
 		}
 		return new PublicEvent(event.title, event.description, event.baseUrl, event.topics, event.maxEnemies,
-				event.selfRegistration, event.phase, event.resultsPublished, people, results);
+				event.selfRegistration, event.phase, event.resultsPublished, people, results, event.timer);
 	}
 
 	private static String register(final EventData event, final RegisterRequest request) {
@@ -523,6 +579,20 @@ public final class WebApp {
 		event.resultsPublished = settings.resultsPublished();
 		event.baseUrl = validBaseUrl(settings.baseUrl());
 		return event;
+	}
+
+	private static Timer timer(final EventData event) {
+		if (event.timer == null) {
+			throw UserError.conflict("There is no timer.");
+		}
+		return event.timer;
+	}
+
+	private static int validMinutes(final int minutes) {
+		if (minutes < 1 || minutes > 600) {
+			throw UserError.bad("Please enter 1 to 600 minutes.");
+		}
+		return minutes;
 	}
 
 	private static List<String> cleanLines(final List<String> lines) {

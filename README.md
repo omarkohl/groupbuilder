@@ -126,3 +126,13 @@ Tests:
 ```bash
 mvn test
 ```
+
+End-to-end tests (Playwright; they build the jar and start it on port 18090):
+
+```bash
+cd e2e
+npm install
+npx playwright install chromium   # once
+npx playwright test               # desktop and mobile
+npx playwright show-report        # after a failure
+```

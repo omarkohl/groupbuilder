@@ -1,0 +1,145 @@
+import { expect, test } from '@playwright/test';
+import { Admin, adminPage, answer, join, newContext } from './helpers';
+
+test.describe('admin', () => {
+  let admin: Admin;
+
+  test.beforeEach(async ({ request }) => {
+    admin = new Admin(request);
+    await admin.reset();
+  });
+
+  test('needs the password', async ({ request }) => {
+    expect((await request.get('/admin')).status()).toBe(401);
+    expect((await request.get('/api/admin/state')).status()).toBe(401);
+  });
+
+  test('sets up an event, makes groups and publishes them', async ({ browser, request }, testInfo) => {
+    const page = await adminPage(browser, testInfo);
+    await page.goto('/admin');
+
+    // Settings
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.getByLabel('Title').fill('Philosophy Night');
+    await page.getByLabel('Topics').fill('Ethics\nLogic\n');
+    await page.getByLabel('Maximum group size').fill('3');
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.getByText('Settings saved')).toBeVisible();
+    await expect(page.locator('#eventTitle')).toHaveText('Philosophy Night');
+
+    // Names
+    await page.getByRole('tab', { name: /Participants/ }).click();
+    await page.getByRole('button', { name: 'Add names' }).click();
+    await page.getByLabel('One name on each line').fill('Ann\nBob\nCid\nDan\nEve\nFay');
+    await page.getByRole('dialog').getByRole('button', { name: 'Add' }).click();
+    await expect(page.locator('#participants > li')).toHaveCount(6);
+    await expect(page.locator('#statPeople')).toHaveText('6');
+
+    // A participant answers; the admin page shows it without a reload.
+    const participant = await (await newContext(browser, testInfo)).newPage();
+    await participant.goto('/');
+    await expect(participant.getByRole('heading', { name: 'Philosophy Night' })).toBeVisible();
+    await participant.getByRole('button', { name: 'Ann' }).click();
+    await participant.getByRole('button', { name: 'Yes, I am Ann' }).click();
+    await participant.getByRole('button', { name: 'Avoid Bob' }).click();
+    await participant.getByRole('button', { name: 'Ethics' }).click();
+    await participant.getByRole('button', { name: 'Save answers' }).click();
+    await expect(participant.getByText('All changes saved')).toBeVisible();
+
+    const ann = page.locator('#participants > li[data-participant="Ann"]');
+    await expect(ann.getByText('Answered')).toBeVisible({ timeout: 15_000 });
+    await expect(ann).toContainText('Avoid: Bob');
+    await expect(page.locator('#statAnswered')).toHaveText('1');
+
+    // Close the form and make groups.
+    await page.locator('label.switch', { hasText: 'Form open' }).click();
+    await expect(page.getByText('The form is closed')).toBeVisible();
+    await page.getByRole('tab', { name: /Groups/ }).click();
+    await expect(page.getByText('5 people have not answered.', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: 'Make groups' }).click();
+    await expect(page.getByRole('heading', { name: 'Proposal for round 1' })).toBeVisible();
+    await expect(page.locator('#proposal .group')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.locator('#proposal .group')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Accept round 1' }).click();
+    await expect(page.getByRole('heading', { name: 'Round 1' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Make groups for round 2' })).toBeVisible();
+
+    // Round 2, then remove it again.
+    await page.getByRole('button', { name: 'Make groups' }).click();
+    await page.getByRole('button', { name: 'Accept round 2' }).click();
+    await expect(page.locator('#statRounds')).toHaveText('2');
+    await page.getByRole('button', { name: 'Remove', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
+    await expect(page.locator('#statRounds')).toHaveText('1');
+
+    // Publish
+    await page.locator('label.switch', { hasText: 'Groups visible' }).click();
+    await expect(page.getByText('Participants can see the groups')).toBeVisible();
+    await expect(page.locator('#nextStep')).toContainText('participants can see their groups');
+
+    await participant.reload();
+    await expect(participant.getByText('Your group', { exact: true })).toBeVisible();
+  });
+
+  test('frees a name and can delete the answers', async ({ browser, request }, testInfo) => {
+    const token = await join(request, 'Ann');
+    await answer(request, token, { language: 'GERMAN' });
+    const page = await adminPage(browser, testInfo);
+    await page.goto('/admin');
+
+    const row = page.locator('#participants > li[data-participant="Ann"]');
+    await row.getByLabel('Actions for Ann').click();
+    await row.getByRole('button', { name: 'Free name' }).click();
+    await page.getByRole('dialog').getByLabel('Also delete the answers').check();
+    await page.getByRole('dialog').getByRole('button', { name: 'Free name' }).click();
+    await expect(page.getByText('The name is free')).toBeVisible();
+    await expect(row.getByText('Name not picked')).toBeVisible();
+
+    const ann = (await admin.state()).participants[0];
+    expect(ann).toMatchObject({ token: null, submitted: false, language: 'BOTH' });
+    expect((await request.get('/api/me', { headers: { 'X-Token': token } })).status()).toBe(401);
+  });
+
+  test('renames and deletes a participant', async ({ browser }, testInfo) => {
+    await admin.reset({}, ['Ann', 'Bob']);
+    const page = await adminPage(browser, testInfo);
+    await page.goto('/admin');
+
+    await page.getByLabel('Actions for Ann').click();
+    await page.getByRole('button', { name: 'Rename' }).click();
+    await page.getByRole('dialog').getByLabel('Name').fill('Anna');
+    await page.getByRole('dialog').getByRole('button', { name: 'Rename' }).click();
+    await expect(page.locator('#participants .name', { hasText: 'Anna' })).toBeVisible();
+
+    await page.getByLabel('Actions for Bob').click();
+    await page.getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(page.locator('#participants > li')).toHaveCount(1);
+  });
+
+  test('search and filter the participants', async ({ browser, request }, testInfo) => {
+    await admin.reset({}, ['Ann', 'Bob', 'Cid']);
+    const token = await join(request, 'Bob');
+    await answer(request, token, {});
+    const page = await adminPage(browser, testInfo);
+    await page.goto('/admin');
+
+    await page.getByLabel('Search participants').fill('ci');
+    await expect(page.locator('#participants > li')).toHaveCount(1);
+    await page.getByLabel('Search participants').fill('');
+    await page.getByLabel('Filter').selectOption('answered');
+    await expect(page.locator('#participants > li')).toHaveText([/Bob/]);
+  });
+
+  test('resets everything', async ({ browser, request }, testInfo) => {
+    await join(request, 'Ann');
+    const page = await adminPage(browser, testInfo);
+    await page.goto('/admin#settings');
+    await page.getByRole('button', { name: 'Reset everything' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Reset everything' }).click();
+    await expect(page.getByText('Everything was reset')).toBeVisible();
+    await expect(page.locator('#statPeople')).toHaveText('0');
+    await expect(page.getByLabel('Title')).toHaveValue('Group Selection');
+  });
+});

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { Admin, expectNoHorizontalScroll, join } from './helpers';
+import { Admin, adminAuth, expectNoHorizontalScroll, join } from './helpers';
 
 test.describe('presenter mode', () => {
   let admin: Admin;
@@ -44,6 +44,58 @@ test.describe('presenter mode', () => {
     await page.keyboard.press('ArrowRight');
     await expect(page.getByText('Round 2 of 2')).toBeVisible();
     await expectNoHorizontalScroll(page);
+  });
+
+  test('follows the round of the timer, but lets people look at other rounds', async ({ page, request }, testInfo) => {
+    await makeRound();
+    await makeRound();
+    await admin.settings({ maxGroupSize: 3, phase: 'CLOSED', resultsPublished: true });
+    const startTimer = (round: number) =>
+      request.put('/api/admin/timer', { headers: adminAuth, data: { round, minutes: 10 } });
+    expect((await startTimer(1)).ok()).toBeTruthy();
+
+    await page.clock.install();
+    await page.goto('/present');
+    const label = page.locator('#roundLabel');
+    const now = page.getByRole('button', { name: 'Back to now' });
+    // The round of the timer, not the newest round.
+    await expect(label).toHaveText('Round 1 of 2 Now');
+    await expect(page.locator('#timerTime')).toBeVisible();
+    await expect(now).toBeHidden();
+
+    // Another round: no big timer, only a line about the round that runs now.
+    await page.keyboard.press('ArrowRight');
+    await expect(label).toHaveText('Round 2 of 2');
+    await expect(page.locator('#timerTime')).toBeHidden();
+    await expect(page.locator('#timerRound')).toHaveText(/^Now: round 1 · \d+:\d\d$/);
+    await page.screenshot({ path: testInfo.outputPath('present-other-round.png') });
+    // The page stays there when it updates.
+    await page.clock.fastForward(10_000);
+    await expect(label).toHaveText('Round 2 of 2');
+
+    await now.click();
+    await expect(label).toHaveText('Round 1 of 2 Now');
+    await expect(now).toBeHidden();
+    await expect(page.locator('#timerTime')).toBeVisible();
+
+    // After 2 minutes without a key press, the page goes back by itself.
+    await page.keyboard.press('ArrowRight');
+    await expect(label).toHaveText('Round 2 of 2');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowRight');
+    await page.clock.fastForward('01:50');
+    await expect(label).toHaveText('Round 2 of 2');
+    await page.clock.fastForward('00:15');
+    await expect(label).toHaveText('Round 1 of 2 Now');
+
+    // A timer for another round: the page goes there.
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Home');
+    await expect(label).toHaveText('Round 1 of 2 Now');
+    expect((await request.delete('/api/admin/timer', { headers: adminAuth })).ok()).toBeTruthy();
+    expect((await startTimer(2)).ok()).toBeTruthy();
+    await page.clock.fastForward(6_000);
+    await expect(label).toHaveText('Round 2 of 2 Now');
   });
 
   test('shows a QR code to join while the form is open', async ({ page, request }, testInfo) => {

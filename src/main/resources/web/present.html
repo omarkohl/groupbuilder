@@ -44,6 +44,7 @@
 				>
 					›
 				</button>
+				<button class="btn secondary" type="button" id="now" data-i18n="Back to now" hidden>Back to now</button>
 				<button class="btn secondary" type="button" id="fullscreen" data-i18n="Full screen">Full screen</button>
 			</nav>
 		</header>
@@ -59,8 +60,20 @@
 			const params = new URLSearchParams(location.search);
 			if (params.get('code')) localStorage.setItem(GB.CODE_KEY, params.get('code'));
 			let round = -1; // Index of the shown round
-			let followLast = true; // Jump to a new round when it is published
+			// Follow mode: show the round that runs now. Looking at another round stops it until "Back to now",
+			// a timer for another round, or 2 minutes without a key press.
+			let follow = true;
+			let lastMove = 0;
+			let lastTimerRound = null;
+			const FOLLOW_AGAIN_MILLIS = 2 * 60 * 1000;
 			let shown = '';
+
+			/** Index of the round that runs now: the round of the timer, else the newest round. */
+			function currentRound() {
+				const count = event?.results?.length ?? 0;
+				const timerRound = event?.timer?.round;
+				return timerRound && timerRound <= count ? timerRound - 1 : count - 1;
+			}
 
 			async function load() {
 				try {
@@ -68,10 +81,15 @@
 				} catch {
 					return; // Keep the last view. The next poll tries again.
 				}
+				const timerRound = event.timer?.round ?? null;
+				if (timerRound !== null && timerRound !== lastTimerRound) follow = true;
+				lastTimerRound = timerRound;
+				update();
+			}
+
+			function update() {
 				const count = event.results?.length ?? 0;
-				if (followLast || round >= count) round = count - 1;
-				// Show the round that runs now.
-				if (followLast && event.timer && event.timer.round <= count) round = event.timer.round - 1;
+				if (follow || round >= count) round = currentRound();
 				render();
 				updateTimer();
 			}
@@ -85,9 +103,11 @@
 				document.getElementById('next').hidden = !many;
 				document.getElementById('prev').disabled = round <= 0;
 				document.getElementById('next').disabled = round >= rounds.length - 1;
-				document.getElementById('roundLabel').textContent = many
-					? t('Round {n} of {total}', {n: round + 1, total: rounds.length})
-					: t('Groups');
+				document.getElementById('now').hidden = round === currentRound();
+				const label = many ? t('Round {n} of {total}', {n: round + 1, total: rounds.length}) : t('Groups');
+				const isTimerRound = round >= 0 && event.timer?.round === round + 1;
+				document.getElementById('roundLabel').innerHTML =
+					esc(label) + (many && isTimerRound ? ` <span class="pill now">${t('Now')}</span>` : '');
 
 				const html =
 					round < 0
@@ -137,23 +157,43 @@
 				box.hidden = !event?.timer;
 				if (box.hidden) return;
 				const view = GB.timerView(event.timer);
-				document.getElementById('timerRound').textContent = t('Round {n}', {n: event.timer.round});
+				// The big timer only belongs to its own round. On other rounds, a small line says what runs now.
+				const elsewhere = round >= 0 && event.timer.round !== round + 1;
+				document.getElementById('timerRound').textContent = elsewhere
+					? t('Now: round {n} · {time}', {n: event.timer.round, time: view.text})
+					: t('Round {n}', {n: event.timer.round});
 				document.getElementById('timerTime').textContent = view.text;
 				document.getElementById('timerNote').textContent = GB.timerNote(event.timer, view);
+				box.classList.toggle('elsewhere', elsewhere);
 				box.classList.toggle('over', view.over);
 				box.classList.toggle('paused', !event.timer.running);
 			}
-			setInterval(updateTimer, 1000);
+			setInterval(() => {
+				if (!follow && event && Date.now() - lastMove > FOLLOW_AGAIN_MILLIS) {
+					follow = true;
+					update();
+				} else {
+					updateTimer();
+				}
+			}, 1000);
 
 			function go(delta) {
 				const count = event?.results?.length ?? 0;
 				round = Math.max(0, Math.min(count - 1, round + delta));
-				followLast = round === count - 1;
+				follow = round === currentRound();
+				lastMove = Date.now();
 				render();
+				updateTimer();
+			}
+
+			function backToNow() {
+				follow = true;
+				update();
 			}
 
 			document.getElementById('prev').addEventListener('click', () => go(-1));
 			document.getElementById('next').addEventListener('click', () => go(1));
+			document.getElementById('now').addEventListener('click', backToNow);
 			const fullscreen = document.getElementById('fullscreen');
 			fullscreen.hidden = !document.fullscreenEnabled;
 			fullscreen.addEventListener('click', () =>
@@ -166,6 +206,7 @@
 			document.addEventListener('keydown', e => {
 				if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(-1);
 				else if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') go(1);
+				else if (e.key === 'Home' || e.key === 'Escape') backToNow();
 				else if (e.key === 'f' && document.fullscreenEnabled) fullscreen.click();
 				else return;
 				e.preventDefault();

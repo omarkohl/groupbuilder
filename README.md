@@ -37,7 +37,10 @@ Workflow:
    repeated pairs and used topics.
 6. Turn on "Groups visible". Each participant sees their own group. To show
    all groups on a projector, open `/present` ("Present" on the admin page).
-   Use the arrow keys to change the round, and `f` for full screen.
+   It shows the round of the running timer (else the newest round) and goes to
+   the next round when you start its timer. Use the arrow keys to look at other
+   rounds, `Home` or "Back to now" to go back (it also goes back by itself after
+   2 minutes), and `f` for full screen.
 7. Optional: start a timer for a round (Groups → round card → minutes →
    "Start timer"). Phones and the projector show the countdown and when the
    round ends. You can pause, resume, add or remove minutes, and stop it.

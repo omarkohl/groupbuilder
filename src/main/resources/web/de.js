@@ -166,6 +166,8 @@ const GB_DE = {
 	"There are no groups yet.": "Es gibt noch keine Gruppen.",
 	"Your group": "Deine Gruppe",
 	"Now": "Jetzt",
+	"Back to now": "Zurück zu jetzt",
+	"Now: round {n} · {time}": "Jetzt: Runde {n} · {time}",
 	"Go to {place}": "Geh zu: {place}",
 	"Topic: {topic}": "Thema: {topic}",
 	"Show all {n} groups": "Alle {n} Gruppen zeigen",

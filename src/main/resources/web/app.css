@@ -1445,6 +1445,24 @@ body.present {
 		animation: none;
 	}
 }
+.present-timer.elsewhere .timer-time,
+.present-timer.elsewhere .timer-note {
+	display: none;
+}
+.present-timer.elsewhere .timer-round {
+	text-transform: none;
+	letter-spacing: 0;
+	font-size: 1em;
+	font-variant-numeric: tabular-nums;
+}
+.present-head .pill.now {
+	background: #fff;
+	color: var(--accent);
+	border-color: transparent;
+	letter-spacing: 0.04em;
+	margin-left: 6px;
+	vertical-align: 0.1em;
+}
 .present-nav .btn {
 	background: rgba(255, 255, 255, 0.16);
 	color: #fff;

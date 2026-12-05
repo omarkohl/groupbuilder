@@ -159,9 +159,10 @@ test.describe('participant', () => {
     await page.goto(`/?token=${token}`);
     await expect(page.getByText('Your group', { exact: true })).toBeHidden();
 
-    await admin.settings({ maxGroupSize: 3, phase: 'CLOSED', resultsPublished: true });
+    await admin.settings({ maxGroupSize: 3, phase: 'CLOSED', resultsPublished: true, locations: ['Kitchen', 'Garden'] });
     await page.reload();
     await expect(page.getByText('Your group', { exact: true })).toBeVisible();
+    await expect(page.locator('.mygroup .where')).toHaveText(/Go to (Kitchen|Garden)/);
     await expect(page.locator('.mygroup .members li')).toHaveCount(3);
     await expect(page.locator('.mygroup .members li.me')).toContainText('Ann (you)');
     await expect(page.locator('.mygroup .pill.lang')).toHaveText('German');
@@ -170,6 +171,7 @@ test.describe('participant', () => {
     await expect(page.locator('.group.mine')).toHaveCount(1);
     await expect(page.locator('.group.mine .pill.lang')).toHaveText('German');
     await expect(page.locator('.group:not(.mine) .pill.lang')).toHaveText('German or English');
+    await expect(page.locator('.group .pill.loc')).toHaveText(['Kitchen', 'Garden']);
   });
 
   test('the page shows the groups without a reload', async ({ page, request }) => {

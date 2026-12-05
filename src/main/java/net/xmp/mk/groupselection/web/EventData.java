@@ -19,6 +19,8 @@ public class EventData {
 	public String title = "Group Selection";
 	public String description = "";
 	public List<String> topics = new ArrayList<>();
+	/** Optional places for the groups, in order: group A gets the first one. */
+	public List<String> locations = new ArrayList<>();
 	public int maxGroupSize = 6;
 	public int maxEnemies = 3;
 	public boolean selfRegistration = true;
@@ -30,6 +32,11 @@ public class EventData {
 	public List<RoundData> rounds = new ArrayList<>();
 	/** Not yet accepted grouping for the next round, or null. */
 	public RoundData proposal;
+
+	/** The place of the group with this index, or null. */
+	public String locationOf(final int groupIndex) {
+		return groupIndex < locations.size() ? locations.get(groupIndex) : null;
+	}
 
 	public Optional<ParticipantData> participantById(final String id) {
 		return participants.stream().filter(p -> p.id.equals(id)).findFirst();

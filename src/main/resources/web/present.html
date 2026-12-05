@@ -56,7 +56,7 @@ function render() {
 			<section class="present-group" aria-label="Group ${letter(i)}">
 				<div class="group-head"><div class="letter">${letter(i)}</div>
 					<div><div class="topic">${g.topic ? esc(g.topic) : 'No topic suggestion'}</div>
-					<div class="group-lang">${groupLanguage(g.language)}</div></div></div>
+					<div class="group-lang">${GB.groupBadges(g.language, g.location)}</div></div></div>
 				<ul class="members">${g.members.map(m => `<li>${avatar(m.name)}<span>${esc(m.name)}</span></li>`).join('')}</ul>
 			</section>`).join('')}</div>`;
 	if (html !== shown) {

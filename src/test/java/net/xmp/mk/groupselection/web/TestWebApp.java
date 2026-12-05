@@ -181,9 +181,12 @@ public class TestWebApp {
 		admin("POST", "/api/admin/proposal/accept", null);
 
 		assertThat(user("GET", "/api/event", null, null).json().get("results").isNull()).isTrue();
-		settings(Map.of("maxGroupSize", 3, "phase", "CLOSED", "resultsPublished", true));
+		settings(Map.of("maxGroupSize", 3, "phase", "CLOSED", "resultsPublished", true, "locations",
+				List.of(" Kitchen ", "")));
 		final JsonNode results = user("GET", "/api/event", null, null).json().get("results");
 		assertThat(results).hasSize(2);
+		assertThat(results.get(0).get(0).get("location").asText()).isEqualTo("Kitchen");
+		assertThat(results.get(0).get(1).get("location").isNull()).as("more groups than places").isTrue();
 		final List<String> roundOneNames = StreamSupport.stream(results.get(0).spliterator(), false)
 				.flatMap(g -> StreamSupport.stream(g.get("members").spliterator(), false))
 				.map(m -> m.get("name").asText()).sorted().collect(Collectors.toList());
@@ -306,7 +309,7 @@ public class TestWebApp {
 		final Res csv = admin("GET", "/api/admin/groups.csv", null);
 
 		assertThat(csv.code()).isEqualTo(200);
-		assertThat(csv.body()).contains("Round,Group,Topic,Language,Name").contains("1,A,,ANY,\"'=Ann\"")
+		assertThat(csv.body()).contains("Round,Group,Location,Topic,Language,Name").contains("1,A,,,ANY,\"'=Ann\"")
 				.contains("\"Bob, Jr.\"");
 	}
 

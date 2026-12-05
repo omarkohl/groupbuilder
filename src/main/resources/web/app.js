@@ -13,6 +13,7 @@ const GB = (() => {
 		check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
 		x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
 		globe: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+		pin: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
 		dots: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
 	};
 
@@ -113,8 +114,12 @@ const GB = (() => {
 	const baseUrl = event => event?.baseUrl || location.origin;
 	const isLocal = () => ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 
+	/** Badges for the place and the language of a group. */
+	const groupBadges = (language, location) =>
+		(location ? `<span class="pill loc" title="Place">${icons.pin}${esc(location)}</span>` : '') + groupLanguage(language);
+
 	const letter = i => String.fromCharCode(65 + i);
 	const matches = (name, query) => name.toLowerCase().includes(query.trim().toLowerCase());
 
-	return {esc, avatar, icons, searchBox, api, toast, ask, copy, letter, matches, groupLanguage, baseUrl, isLocal};
+	return {esc, avatar, icons, searchBox, api, toast, ask, copy, letter, matches, groupLanguage, groupBadges, baseUrl, isLocal};
 })();

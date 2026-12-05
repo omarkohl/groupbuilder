@@ -228,7 +228,7 @@ test.describe('admin', () => {
     const csv = testInfo.outputPath('groups.csv');
     await (await download).saveAs(csv);
     const text = require('fs').readFileSync(csv, 'utf8');
-    expect(text).toContain('Round,Group,Topic,Language,Name');
+    expect(text).toContain('Round,Group,Location,Topic,Language,Name');
     expect(text.trim().split('\n')).toHaveLength(5);
 
     await page.evaluate(() => { window.print = () => {}; });

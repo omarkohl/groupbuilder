@@ -51,7 +51,7 @@ public final class WebApp {
 	public record PersonRef(String id, String name, boolean claimed) {
 	}
 
-	public record GroupView(String topic, GroupLanguage language, List<PersonRef> members) {
+	public record GroupView(String topic, GroupLanguage language, String location, List<PersonRef> members) {
 	}
 
 	public record PublicEvent(String title, String description, String baseUrl, List<String> topics, int maxEnemies,
@@ -69,8 +69,9 @@ public final class WebApp {
 	public record Preferences(List<String> friends, List<String> enemies, List<String> topics, Language language) {
 	}
 
-	public record Settings(String title, String description, List<String> topics, int maxGroupSize, int maxEnemies,
-			boolean selfRegistration, Phase phase, boolean resultsPublished, String baseUrl) {
+	public record Settings(String title, String description, List<String> topics, List<String> locations,
+			int maxGroupSize, int maxEnemies, boolean selfRegistration, Phase phase, boolean resultsPublished,
+			String baseUrl) {
 	}
 
 	public record NamesRequest(List<String> names) {
@@ -323,14 +324,15 @@ public final class WebApp {
 
 	/** One line for each person in each round, for a spreadsheet. */
 	static String groupsCsv(final EventData event) {
-		final StringBuilder csv = new StringBuilder("\uFEFFRound,Group,Topic,Language,Name\r\n");
+		final StringBuilder csv = new StringBuilder("\uFEFFRound,Group,Location,Topic,Language,Name\r\n");
 		for (int r = 0; r < event.rounds.size(); r++) {
 			final List<GroupData> groups = event.rounds.get(r).groups;
 			for (int g = 0; g < groups.size(); g++) {
 				final GroupData group = groups.get(g);
 				for (final String id : group.members) {
 					final String name = event.participantById(id).map(p -> p.name).orElse("(removed)");
-					csv.append(r + 1).append(',').append((char) ('A' + g)).append(',').append(csvField(group.topic))
+					csv.append(r + 1).append(',').append((char) ('A' + g)).append(',').append(csvField(event.locationOf(g)))
+							.append(',').append(csvField(group.topic))
 							.append(',').append(group.language == null ? "" : group.language).append(',')
 							.append(csvField(name)).append("\r\n");
 				}
@@ -394,8 +396,9 @@ public final class WebApp {
 			results = new ArrayList<>();
 			for (final RoundData round : event.rounds) {
 				final List<GroupView> groups = new ArrayList<>();
-				for (final GroupData group : round.groups) {
-					groups.add(new GroupView(group.topic, group.language,
+				for (int g = 0; g < round.groups.size(); g++) {
+					final GroupData group = round.groups.get(g);
+					groups.add(new GroupView(group.topic, group.language, event.locationOf(g),
 							group.members.stream().filter(names::containsKey)
 									.map(id -> new PersonRef(id, names.get(id), true)).collect(Collectors.toList())));
 				}
@@ -505,8 +508,9 @@ public final class WebApp {
 		event.title = settings.title() == null || settings.title().isBlank() ? "Group Selection"
 				: settings.title().trim();
 		event.description = settings.description() == null ? "" : settings.description().trim();
-		event.topics = new ArrayList<>((settings.topics() == null ? List.<String>of() : settings.topics()).stream()
-				.map(String::trim).filter(t -> !t.isEmpty()).collect(Collectors.toCollection(LinkedHashSet::new)));
+		event.topics = new ArrayList<>(cleanLines(settings.topics()).stream()
+				.collect(Collectors.toCollection(LinkedHashSet::new)));
+		event.locations = cleanLines(settings.locations());
 		event.maxGroupSize = settings.maxGroupSize();
 		event.maxEnemies = settings.maxEnemies();
 		event.selfRegistration = settings.selfRegistration();
@@ -514,6 +518,11 @@ public final class WebApp {
 		event.resultsPublished = settings.resultsPublished();
 		event.baseUrl = validBaseUrl(settings.baseUrl());
 		return event;
+	}
+
+	private static List<String> cleanLines(final List<String> lines) {
+		return (lines == null ? List.<String>of() : lines).stream().map(String::trim).filter(t -> !t.isEmpty())
+				.collect(Collectors.toList());
 	}
 
 	private static String validBaseUrl(final String baseUrl) {

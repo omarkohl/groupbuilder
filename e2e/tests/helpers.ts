@@ -7,6 +7,7 @@ export type Settings = {
   title?: string;
   description?: string;
   topics?: string[];
+  locations?: string[];
   maxGroupSize?: number;
   maxEnemies?: number;
   selfRegistration?: boolean;
@@ -19,6 +20,7 @@ const defaults: Required<Settings> = {
   title: 'Reading Club',
   description: 'Tell us your wishes.',
   topics: ['Climate change', 'AI safety', 'Fertility'],
+  locations: [],
   maxGroupSize: 3,
   maxEnemies: 3,
   selfRegistration: true,

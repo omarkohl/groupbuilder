@@ -16,7 +16,8 @@ admin makes the groups and publishes them.
 
 Workflow:
 
-1. On `/admin` → Settings, set the title, description and topics. Optionally
+1. On `/admin` → Settings, set the title, description and topics, and
+   optionally places for the groups (tables or rooms). Optionally
    add the names of the participants (Participants → Add names). People pick
    their name from this list, like in Tally. If "People can add their name"
    is on, people can also type a new name.

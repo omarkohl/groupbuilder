@@ -72,6 +72,8 @@
 				<small>The address that people use to open this app, for example the Tailscale URL. Used for all links and the QR code. If empty, the address in your browser is used.</small></label>
 			<label class="field"><span>Topics</span><textarea class="input" id="topics" rows="6"></textarea>
 				<small>One topic on each line.</small></label>
+			<label class="field"><span>Places for the groups (optional)</span><textarea class="input" id="locations" rows="4" placeholder="Table 1&#10;Kitchen&#10;Room 2.14"></textarea>
+				<small>One place on each line. Group A gets the first place, group B the second, and so on.</small></label>
 			<div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
 				<label class="field"><span>Maximum group size</span><input class="input" type="number" id="maxGroupSize" min="2" inputmode="numeric"></label>
 				<label class="field" style="margin:0"><span>Maximum “Avoid”</span><input class="input" type="number" id="maxEnemies" min="0" inputmode="numeric"></label>
@@ -141,7 +143,7 @@ async function act(method, path, body, okText) {
 
 function settingsBody(overrides = {}) {
 	return {
-		title: state.title, description: state.description, topics: state.topics,
+		title: state.title, description: state.description, topics: state.topics, locations: state.locations,
 		maxGroupSize: state.maxGroupSize, maxEnemies: state.maxEnemies, selfRegistration: state.selfRegistration,
 		phase: state.phase, resultsPublished: state.resultsPublished, baseUrl: state.baseUrl, ...overrides,
 	};
@@ -171,6 +173,7 @@ function renderSettings() {
 	$('title').value = state.title;
 	$('description').value = state.description;
 	$('topics').value = state.topics.join('\n');
+	$('locations').value = state.locations.join('\n');
 	$('maxGroupSize').value = state.maxGroupSize;
 	$('maxEnemies').value = state.maxEnemies;
 	$('baseUrl').value = state.baseUrl;
@@ -251,7 +254,7 @@ function groupCards(round, conflictIds = new Set()) {
 	return '<div class="groups">' + round.groups.map((g, i) => `<div class="group">
 		<div class="group-head"><div class="letter">${letter(i)}</div>
 		<div><strong>Group ${letter(i)}</strong> <span class="muted small">· ${g.members.length}</span><div class="topic">${g.topic ? esc(g.topic) : 'No topic suggestion'}</div>
-		<div class="group-lang">${GB.groupLanguage(g.language)}</div></div></div>
+		<div class="group-lang">${GB.groupBadges(g.language, state.locations[i])}</div></div></div>
 		<ul class="members">${g.members.map(id => `<li${conflictIds.has(id) ? ' class="conflict"' : ''}>${avatar(nameOf(id))}<span>${esc(nameOf(id))}</span></li>`).join('')}</ul>
 	</div>`).join('') + '</div>';
 }
@@ -317,6 +320,7 @@ $('settings').addEventListener('submit', async e => {
 	e.preventDefault();
 	if (await act('PUT', '/api/admin/settings', settingsBody({
 		title: $('title').value, description: $('description').value, topics: $('topics').value.split('\n'),
+		locations: $('locations').value.split('\n'),
 		maxGroupSize: Number($('maxGroupSize').value), maxEnemies: Number($('maxEnemies').value),
 		selfRegistration: $('selfRegistration').checked, baseUrl: $('baseUrl').value,
 	}), 'Settings saved')) renderSettings();

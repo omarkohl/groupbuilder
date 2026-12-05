@@ -23,7 +23,7 @@ test('pages fit the screen', async ({ page, browser, request }, testInfo) => {
   await admin.settings({ maxGroupSize: 4, phase: 'CLOSED' });
   await admin.post('/api/admin/proposal');
   await admin.post('/api/admin/proposal/accept');
-  await admin.settings({ maxGroupSize: 4, phase: 'CLOSED', resultsPublished: true });
+  await admin.settings({ maxGroupSize: 4, phase: 'CLOSED', resultsPublished: true, locations: ['Table 1 by the big window', 'Kitchen'] });
   await page.reload();
   await expect(page.getByText('Your group', { exact: true })).toBeVisible();
   await expectNoHorizontalScroll(page);

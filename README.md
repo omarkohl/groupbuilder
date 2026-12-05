@@ -162,6 +162,16 @@ Tests:
 mvn test
 ```
 
+Before a commit, run the checks that CI runs (`.github/workflows/ci.yml`):
+
+```bash
+mvn verify                  # unit tests, Java format check, compiler warnings fail the build
+mvn spotless:apply          # format the Java code
+npm install                 # once, for the lint and format tools
+npm run lint                # ESLint: pages and e2e tests
+npm run format              # Prettier: pages, CSS and e2e tests
+```
+
 End-to-end tests (Playwright; they build the jar and start it on port 18090):
 
 ```bash

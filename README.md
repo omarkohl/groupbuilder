@@ -50,7 +50,50 @@ docker compose up -d --build
 - Stop: `docker compose down`
 
 The port is bound to `127.0.0.1` only. Other computers cannot connect
-directly.
+directly. Use Tailscale to publish it (see below).
+
+## Publish from your laptop with Tailscale
+
+Prerequisites:
+
+- Tailscale is installed and logged in on the laptop (`tailscale status`).
+- In the [Tailscale admin console](https://login.tailscale.com/admin/dns),
+  "HTTPS Certificates" is enabled.
+- For Funnel only: Funnel is allowed for your device in the tailnet policy.
+  If not, the `tailscale funnel` command shows a link to enable it.
+
+Start the app (see "Run with Docker"), then choose one:
+
+**Option A: Only people in your tailnet**
+
+```bash
+tailscale serve --bg 8080
+```
+
+**Option B: Anybody on the internet (participants do not need Tailscale)**
+
+```bash
+tailscale funnel --bg 8080
+```
+
+The command shows the URL, for example
+`https://my-laptop.tail1234.ts.net/`. Give this URL to the participants. The
+admin page is at `https://my-laptop.tail1234.ts.net/admin`.
+
+Check and stop:
+
+```bash
+tailscale funnel status   # or: tailscale serve status
+tailscale funnel reset    # or: tailscale serve reset
+```
+
+Notes:
+
+- The URL works only while the laptop is on, online, and the container runs.
+  Do not let the laptop sleep during the event.
+- With Funnel, the admin page is on the internet. It is protected only by
+  `ADMIN_PASSWORD`. Use a long random password.
+- Tailscale gives HTTPS. The app itself uses plain HTTP on `localhost`.
 
 ## Develop
 

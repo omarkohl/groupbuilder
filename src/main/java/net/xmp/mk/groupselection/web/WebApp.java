@@ -122,22 +122,20 @@ public final class WebApp {
 		final LoginLimiter codeLimiter = new LoginLimiter(clock);
 		return Javalin.create(config -> {
 			config.startup.showJavalinBanner = false;
-			registerRoutes(config.routes, store, adminPassword, limiter, codeLimiter, clock, participantPage, presentPage, adminPage, css, js,
-					de);
+			registerRoutes(config.routes, store, adminPassword, limiter, codeLimiter, clock, participantPage,
+					presentPage, adminPage, css, js, de);
 		});
 	}
 
 	private static void registerRoutes(final RoutesConfig app, final Store store, final String adminPassword,
-			final LoginLimiter limiter, final LoginLimiter codeLimiter, final Clock clock,
-			final String participantPage, final String presentPage, final String adminPage, final String css,
-			final String js, final String de) {
+			final LoginLimiter limiter, final LoginLimiter codeLimiter, final Clock clock, final String participantPage,
+			final String presentPage, final String adminPage, final String css, final String js, final String de) {
 
 		app.exception(UserError.class, (e, ctx) -> ctx.status(e.status).json(Map.of("error", Messages
 				.text(Messages.language(ctx.header("X-Lang"), ctx.header("Accept-Language")), e.text, e.params))));
 		app.exception(IllegalArgumentException.class,
 				(e, ctx) -> ctx.status(400).json(Map.of("error", e.getMessage())));
-		app.exception(IllegalStateException.class,
-				(e, ctx) -> ctx.status(409).json(Map.of("error", e.getMessage())));
+		app.exception(IllegalStateException.class, (e, ctx) -> ctx.status(409).json(Map.of("error", e.getMessage())));
 
 		// The pages use the server time for countdowns, so that a wrong clock on a phone does not matter.
 		app.before("/api/*", ctx -> ctx.header("X-Server-Time", String.valueOf(clock.millis())));
@@ -157,7 +155,8 @@ public final class WebApp {
 		app.get("/app.js", ctx -> ctx.contentType("text/javascript; charset=utf-8").result(js));
 
 		// Participants
-		app.get("/api/event", ctx -> ctx.json(store.read(event -> publicEvent(event, unlocked(event, ctx, codeLimiter)))));
+		app.get("/api/event",
+				ctx -> ctx.json(store.read(event -> publicEvent(event, unlocked(event, ctx, codeLimiter)))));
 		app.post("/api/register", ctx -> {
 			final RegisterRequest request = ctx.bodyAsClass(RegisterRequest.class);
 			ctx.json(Map.of("token", store.update(event -> {
@@ -341,7 +340,8 @@ public final class WebApp {
 		})));
 
 		app.get("/api/admin/backup", ctx -> {
-			ctx.header("Content-Disposition", "attachment; filename=\"groupbuilder-backup-" + LocalDate.now() + ".json\"");
+			ctx.header("Content-Disposition",
+					"attachment; filename=\"groupbuilder-backup-" + LocalDate.now() + ".json\"");
 			ctx.json(store.read(event -> event));
 		});
 		app.post("/api/admin/restore", ctx -> {
@@ -397,10 +397,10 @@ public final class WebApp {
 				final GroupData group = groups.get(g);
 				for (final String id : group.members) {
 					final String name = event.participantById(id).map(p -> p.name).orElse("(removed)");
-					csv.append(r + 1).append(',').append((char) ('A' + g)).append(',').append(csvField(event.locationOf(g)))
-							.append(',').append(csvField(group.topic))
-							.append(',').append(group.language == null ? "" : group.language).append(',')
-							.append(csvField(name)).append("\r\n");
+					csv.append(r + 1).append(',').append((char) ('A' + g)).append(',')
+							.append(csvField(event.locationOf(g))).append(',').append(csvField(group.topic)).append(',')
+							.append(group.language == null ? "" : group.language).append(',').append(csvField(name))
+							.append("\r\n");
 				}
 			}
 		}
@@ -457,8 +457,10 @@ public final class WebApp {
 	 * strangers with the link learn nothing.
 	 */
 	static PublicEvent publicEvent(final EventData event, final boolean unlocked) {
-		final List<PersonRef> people = unlocked ? event.participants.stream()
-				.map(p -> new PersonRef(p.id, p.name, p.token != null)).collect(Collectors.toList()) : List.of();
+		final List<PersonRef> people = unlocked
+				? event.participants.stream().map(p -> new PersonRef(p.id, p.name, p.token != null))
+						.collect(Collectors.toList())
+				: List.of();
 		List<List<GroupView>> results = null;
 		if (event.resultsPublished && unlocked) {
 			final Map<String, String> names = new HashMap<>();
@@ -577,11 +579,12 @@ public final class WebApp {
 		if (settings.maxEnemies() < 0) {
 			throw UserError.bad("The maximum number of people to avoid must not be negative.");
 		}
-		event.title = settings.title() == null || settings.title().isBlank() ? "Group Selection"
+		event.title = settings.title() == null || settings.title().isBlank()
+				? "Group Selection"
 				: settings.title().trim();
 		event.description = settings.description() == null ? "" : settings.description().trim();
-		event.topics = new ArrayList<>(cleanLines(settings.topics()).stream()
-				.collect(Collectors.toCollection(LinkedHashSet::new)));
+		event.topics = new ArrayList<>(
+				cleanLines(settings.topics()).stream().collect(Collectors.toCollection(LinkedHashSet::new)));
 		event.locations = cleanLines(settings.locations());
 		event.maxGroupSize = settings.maxGroupSize();
 		event.maxEnemies = settings.maxEnemies();

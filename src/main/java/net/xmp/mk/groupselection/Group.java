@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 
 import org.apache.commons.collections4.set.UnmodifiableSet;
 import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 
 public class Group {
 
@@ -31,7 +32,8 @@ public class Group {
 	}
 
 	public void print(final char groupId) {
-		final String participantsString = participants.stream().map(p -> p.name()).sorted().collect(Collectors.joining(", "));
+		final String participantsString = participants.stream().map(p -> p.name()).sorted()
+				.collect(Collectors.joining(", "));
 		final String topicString = topic == null ? "<No topic suggestion>" : topic;
 		System.out.println("Group " + groupId + ": " + topicString + "\n\t" + participantsString);
 	}
@@ -39,6 +41,11 @@ public class Group {
 	@Override
 	public boolean equals(final Object that) {
 		return EqualsBuilder.reflectionEquals(this, that);
+	}
+
+	@Override
+	public int hashCode() {
+		return HashCodeBuilder.reflectionHashCode(this);
 	}
 
 	@Override

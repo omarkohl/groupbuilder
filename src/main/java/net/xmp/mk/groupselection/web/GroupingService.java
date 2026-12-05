@@ -160,8 +160,8 @@ public final class GroupingService {
 		for (final Group group : groups) {
 			final GroupData data = new GroupData();
 			data.topic = group.topic();
-			data.members = group.participants().stream().sorted(Comparator.comparing(Participant::name))
-					.map(idOf::get).collect(Collectors.toList());
+			data.members = group.participants().stream().sorted(Comparator.comparing(Participant::name)).map(idOf::get)
+					.collect(Collectors.toList());
 			data.language = languageOf(event, data.members);
 			result.groups.add(data);
 			result.conflicts += group.mutualEnemiesCount();
@@ -207,7 +207,8 @@ public final class GroupingService {
 	/** True if both events give the same input to the grouping, so that a proposal for one fits the other. */
 	static boolean sameInput(final EventData a, final EventData b) {
 		return a.maxGroupSize == b.maxGroupSize && a.topics.equals(b.topics)
-				&& groupingInput(a).equals(groupingInput(b)) && MAPPER.valueToTree(a.rounds).equals(MAPPER.valueToTree(b.rounds));
+				&& groupingInput(a).equals(groupingInput(b))
+				&& MAPPER.valueToTree(a.rounds).equals(MAPPER.valueToTree(b.rounds));
 	}
 
 	private static List<List<Object>> groupingInput(final EventData event) {

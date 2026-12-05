@@ -77,8 +77,10 @@ public class TestWebApp {
 	private Res call(final String method, final String path, final String authHeader, final String authValue,
 			final Object body) throws Exception {
 		final HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + app.port() + path))
-				.method(method, body == null ? BodyPublishers.noBody()
-						: BodyPublishers.ofString(MAPPER.writeValueAsString(body)))
+				.method(method,
+						body == null
+								? BodyPublishers.noBody()
+								: BodyPublishers.ofString(MAPPER.writeValueAsString(body)))
 				.header("Content-Type", "application/json");
 		if (authValue != null) {
 			request.header(authHeader, authValue);
@@ -91,8 +93,7 @@ public class TestWebApp {
 		return call(method, path, "Authorization", ADMIN, body);
 	}
 
-	private Res user(final String method, final String path, final String token, final Object body)
-			throws Exception {
+	private Res user(final String method, final String path, final String token, final Object body) throws Exception {
 		return call(method, path, "X-Token", token, body);
 	}
 
@@ -128,7 +129,8 @@ public class TestWebApp {
 
 	@Test
 	public void wrongPasswordsBlockTheClient() throws Exception {
-		final String wrong = "Basic " + Base64.getEncoder().encodeToString("admin:guess".getBytes(StandardCharsets.UTF_8));
+		final String wrong = "Basic "
+				+ Base64.getEncoder().encodeToString("admin:guess".getBytes(StandardCharsets.UTF_8));
 		for (int i = 0; i < LoginLimiter.MAX_FAILURES; i++) {
 			assertThat(call("GET", "/api/admin/state", "Authorization", wrong, null).code()).isEqualTo(401);
 		}
@@ -137,7 +139,8 @@ public class TestWebApp {
 				.isEqualTo(200);
 
 		// Behind a proxy, the address from the proxy counts.
-		final HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + app.port() + "/api/admin/state"))
+		final HttpRequest request = HttpRequest
+				.newBuilder(URI.create("http://localhost:" + app.port() + "/api/admin/state"))
 				.header("Authorization", ADMIN).header("X-Forwarded-For", "203.0.113.7").build();
 		assertThat(http.send(request, BodyHandlers.ofString()).statusCode()).isEqualTo(200);
 	}
@@ -374,7 +377,8 @@ public class TestWebApp {
 		assertThat(admin("PUT", "/api/admin/timer", Map.of("round", 2, "minutes", 10)).code()).isEqualTo(400);
 
 		JsonNode state = admin("PUT", "/api/admin/timer", Map.of("round", 1, "minutes", 20)).json();
-		assertThat(state.get("rounds").get(0).get("minutes").asInt()).as("the round remembers its length").isEqualTo(20);
+		assertThat(state.get("rounds").get(0).get("minutes").asInt()).as("the round remembers its length")
+				.isEqualTo(20);
 		now = now.plusSeconds(5 * 60);
 		state = admin("POST", "/api/admin/timer/pause", null).json();
 		assertThat(state.get("timer").get("running").asBoolean()).isFalse();
@@ -386,8 +390,9 @@ public class TestWebApp {
 		state = admin("POST", "/api/admin/timer/add", Map.of("minutes", 2)).json();
 		assertThat(state.get("timer").get("endsAt").asLong()).isEqualTo(now.toEpochMilli() + 17 * 60_000L);
 
-		final var response = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + app.port() + "/api/event"))
-				.build(), BodyHandlers.ofString());
+		final var response = http.send(
+				HttpRequest.newBuilder(URI.create("http://localhost:" + app.port() + "/api/event")).build(),
+				BodyHandlers.ofString());
 		assertThat(response.headers().firstValue("X-Server-Time")).hasValue(String.valueOf(now.toEpochMilli()));
 		assertThat(MAPPER.readTree(response.body()).get("timer").get("round").asInt()).isEqualTo(1);
 

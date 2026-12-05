@@ -29,6 +29,8 @@ public class FormParser {
 		this.apiToken = apiToken;
 	}
 
+	// Old parser of the untyped Tally JSON: raw maps are on purpose.
+	@SuppressWarnings({"rawtypes", "unchecked"})
 	public Collection<Participant> parse() throws IOException {
 		final Map<String, Participant> participantNamesToParicipant = new HashMap<String, Participant>();
 		try (final CloseableHttpClient httpClient = HttpClientBuilder.create().build()) {
@@ -120,7 +122,8 @@ public class FormParser {
 			// blank if you have no or only a slight
 			// preference.\"]]}},{\"uuid\":\"f0c1cc31-1187-494f-b849-deef3fe8d17c\",\"type\":\"MULTIPLE_CHOICE_OPTION\",\"groupUuid\":\"52548efb-c4ed-4b15-96bb-10231195e481\",\"groupType\":\"MULTIPLE_CHOICE\",\"payload\":{\"index\":0,\"isRequired\":false,\"isFirst\":true,\"isLast\":false,\"text\":\"German\"}},{\"uuid\":\"96bd5622-8ce5-4848-b421-5cc217fd18ce\",\"type\":\"MULTIPLE_CHOICE_OPTION\",\"groupUuid\":\"52548efb-c4ed-4b15-96bb-10231195e481\",\"groupType\":\"MULTIPLE_CHOICE\",\"payload\":{\"isRequired\":false,\"index\":1,\"isFirst\":false,\"isLast\":true,\"text\":\"English\"}}]}";
 			final JsonNode participantRoot = participantMapper.readTree(participantResult);
-			final List<HashMap> blocks = participantMapper.readValue(participantRoot.get("blocks").toString(), List.class);
+			final List<HashMap> blocks = participantMapper.readValue(participantRoot.get("blocks").toString(),
+					List.class);
 			for (final HashMap block : blocks) {
 				if (nameQuestionId.equals(block.get("groupUuid"))) {
 					final String name = (String) ((Map) block.get("payload")).get("text");
@@ -137,24 +140,25 @@ public class FormParser {
 				final String id = question.get("id");
 				final String title = question.get("title");
 				switch (title) {
-				case "Who are you?":
-					nameId = id;
-					break;
-				case "If you could choose, who should be in your group?":
-					friendsId = id;
-					break;
-				case "If you could choose, who should NOT be in your group? (Max. 3)":
-					enemiesId = id;
-					break;
-				case "Which discussion topics do you prefer?":
-					topicsId = id;
-					break;
-				case "Is there a language you STRONGLY prefer?":
-					languageId = id;
-					break;
+					case "Who are you?" :
+						nameId = id;
+						break;
+					case "If you could choose, who should be in your group?" :
+						friendsId = id;
+						break;
+					case "If you could choose, who should NOT be in your group? (Max. 3)" :
+						enemiesId = id;
+						break;
+					case "Which discussion topics do you prefer?" :
+						topicsId = id;
+						break;
+					case "Is there a language you STRONGLY prefer?" :
+						languageId = id;
+						break;
 				}
 			}
-			final List<HashMap<String, String>> submissions = mapper.readValue(root.get("submissions").toString(), List.class);
+			final List<HashMap<String, String>> submissions = mapper.readValue(root.get("submissions").toString(),
+					List.class);
 			final Map<String, List<String>> participantToFriends = new HashMap<String, List<String>>();
 			final Map<String, List<String>> participantToEnemies = new HashMap<String, List<String>>();
 			for (final HashMap submission : submissions) {
@@ -177,14 +181,14 @@ public class FormParser {
 						topics = answerArray;
 					} else if (languageId.equals(questionId)) {
 						switch (answerArray.size() > 0 ? answerArray.get(0) : "") {
-						case "English":
-							language = Language.ENGLISH;
-							break;
-						case "German":
-							language = Language.GERMAN;
-							break;
-						default:
-							language = Language.BOTH;
+							case "English" :
+								language = Language.ENGLISH;
+								break;
+							case "German" :
+								language = Language.GERMAN;
+								break;
+							default :
+								language = Language.BOTH;
 						}
 					}
 				}

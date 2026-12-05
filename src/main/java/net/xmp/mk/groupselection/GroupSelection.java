@@ -28,10 +28,12 @@ public class GroupSelection {
 		String input;
 		do {
 			List<Group> groups = selector.makeGroups();
-			final int matchedEnemiesCount = groups.stream().mapToInt(g -> g.mutualEnemiesCount()).reduce(0, Integer::sum);
+			final int matchedEnemiesCount = groups.stream().mapToInt(g -> g.mutualEnemiesCount()).reduce(0,
+					Integer::sum);
 			if (matchedEnemiesCount > 0) {
 				do {
-					System.out.println("\nNumber of matches in this selection which should be avoided: " + matchedEnemiesCount);
+					System.out.println(
+							"\nNumber of matches in this selection which should be avoided: " + matchedEnemiesCount);
 					System.out.println("Do you want to match (a)gain or p(rint) anayay?");
 					input = console.readLine();
 					if ("a".equals(input)) {

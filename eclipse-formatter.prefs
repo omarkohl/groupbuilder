@@ -1,0 +1,6 @@
+# Java code style, used by Spotless (mvn spotless:apply) and importable in Eclipse.
+# Eclipse defaults, but comments may use the full line width.
+org.eclipse.jdt.core.formatter.tabulation.char=tab
+org.eclipse.jdt.core.formatter.lineSplit=120
+org.eclipse.jdt.core.formatter.comment.line_length=120
+org.eclipse.jdt.core.formatter.join_lines_in_comments=false

@@ -13,7 +13,8 @@ public class UserError extends RuntimeException {
 
 	public final int status;
 	public final String text;
-	public final Map<String, Object> params;
+	/** Not serialized: the error is never sent outside this process. */
+	public final transient Map<String, Object> params;
 
 	private UserError(final int status, final String text, final Object... params) {
 		super(text);

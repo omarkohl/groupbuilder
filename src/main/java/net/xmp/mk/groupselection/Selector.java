@@ -55,15 +55,16 @@ public class Selector {
 		final LinkedList<Participant> unusedParticipants = new LinkedList<>(allParticipants);
 		while (unusedParticipants.size() > 0) {
 			final int unusedParticipantCount = unusedParticipants.size();
-			final int nextGroupSize = (int) Math.round(unusedParticipantCount / Math.ceil((double) unusedParticipantCount / maximalGroupSize));
+			final int nextGroupSize = (int) Math
+					.round(unusedParticipantCount / Math.ceil((double) unusedParticipantCount / maximalGroupSize));
 			final String nextTopic = findNextTopic(unusedParticipants, nextGroupSize);
 
 			final Set<Participant> nextGroup = new HashSet<>();
 			for (int i = 0; i < nextGroupSize; i++) {
 				final Set<Participant> unusedParticipantsSet = new HashSet<>(unusedParticipants);
-				unusedParticipants
-						.sort((lhs, rhs) -> Double.compare(rhs.weight(nextTopic, nextGroup, unusedParticipantsSet, maximalGroupSize),
-								lhs.weight(nextTopic, nextGroup, unusedParticipantsSet, maximalGroupSize)));
+				unusedParticipants.sort((lhs, rhs) -> Double.compare(
+						rhs.weight(nextTopic, nextGroup, unusedParticipantsSet, maximalGroupSize),
+						lhs.weight(nextTopic, nextGroup, unusedParticipantsSet, maximalGroupSize)));
 				nextGroup.add(unusedParticipants.poll());
 			}
 			result.add(new Group(nextGroup, nextTopic));
@@ -91,8 +92,8 @@ public class Selector {
 				counts.merge(topic, 1, (t, count) -> count + 1);
 			}
 		}
-		final List<TopicCount> result = counts.entrySet().stream().map(entry -> new TopicCount(entry.getKey(), entry.getValue()))
-				.collect(Collectors.toList());
+		final List<TopicCount> result = counts.entrySet().stream()
+				.map(entry -> new TopicCount(entry.getKey(), entry.getValue())).collect(Collectors.toList());
 		Collections.sort(result);
 		return result;
 	}

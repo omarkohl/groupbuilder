@@ -469,11 +469,15 @@
 						.reverse()
 						.find(r => r.minutes)?.minutes ||
 					20;
+				// Only one timer at a time: a click here would replace the timer of the other round.
+				const busy = state.timer
+					? ` disabled title="${t('Stop the timer of round {n} first.', {n: state.timer.round})}"`
+					: '';
 				return `<div class="timer-ctl">
 		<label class="minutes"><span>${t('Timer')}</span>
 			<input class="input" type="number" min="1" max="600" inputmode="numeric" value="${minutes}" data-minutes-for="${n}" aria-label="${t('Minutes for round {n}', {n})}">
 			<span>${t('min')}</span></label>
-		<button class="btn sm secondary" type="button" data-act="timerStart" data-timer-round="${n}">${t('Start timer')}</button></div>`;
+		<button class="btn sm secondary" type="button" data-act="timerStart" data-timer-round="${n}"${busy}>${t('Start timer')}</button></div>`;
 			}
 
 			function updateTimers() {

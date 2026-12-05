@@ -206,21 +206,48 @@
 				card.classList.toggle('paused', !event.timer.running);
 			}
 
+			// Rounds that the user opened or closed. Cleared when a timer starts for another round.
+			const roundOpen = new Map();
+			let lastTimerRound = null;
+
+			/** With a timer, only its round is open at first. Without a timer, all rounds are open. */
+			function isRoundOpen(n) {
+				if (roundOpen.has(n)) return roundOpen.get(n);
+				return !event.timer || event.timer.round === n;
+			}
+
 			function renderResults() {
 				if (!event.results?.length) {
 					return `<section class="card center"><p class="muted">${t('There are no groups yet.')}</p></section>`;
 				}
+				const timerRound = event.timer?.round ?? null;
+				if (timerRound !== lastTimerRound) {
+					lastTimerRound = timerRound;
+					roundOpen.clear();
+				}
+				const many = event.results.length > 1;
+				// The newest round is the most important, so it comes first.
 				return event.results
 					.map((round, r) => {
-						const title = event.results.length > 1 ? t('Round {n}', {n: r + 1}) : t('Groups');
+						const n = r + 1;
+						const title = many ? t('Round {n}', {n}) : t('Groups');
 						const mineIndex = me ? round.findIndex(g => g.members.some(m => m.id === me.id)) : -1;
-						let html = `<section class="card stack" data-round="${r + 1}">`;
+						const where =
+							mineIndex >= 0
+								? [t('Group {letter}', {letter: letter(mineIndex)}), round[mineIndex].location]
+										.filter(Boolean)
+										.map(esc)
+										.join(' · ')
+								: '';
+						let html = `<details class="card round" data-round="${n}"${isRoundOpen(n) ? ' open' : ''}>
+				<summary><h2>${esc(title)}</h2>${where ? `<span class="muted">${where}</span>` : ''}${timerRound === n ? `<span class="pill accent">${t('Now')}</span>` : ''}</summary>
+				<div class="stack">`;
 						if (mineIndex >= 0) {
 							const g = round[mineIndex];
 							html += `<div class="mygroup">
-				<p class="muted small"><strong>${esc(title)}</strong> · <span>${t('Your group')}</span></p>
+				<p class="muted small">${t('Your group')}</p>
 				<div class="big"><div class="letter">${letter(mineIndex)}</div>
-					<div><h2>${t('Group {letter}', {letter: letter(mineIndex)})}</h2>${g.location ? `<p class="where">${icons.pin}<span>${t('Go to {place}', {place: `<b>${esc(g.location)}</b>`})}</span></p>` : ''}
+					<div><h3>${t('Group {letter}', {letter: letter(mineIndex)})}</h3>${g.location ? `<p class="where">${icons.pin}<span>${t('Go to {place}', {place: `<b>${esc(g.location)}</b>`})}</span></p>` : ''}
 						<p class="muted">${g.topic ? t('Topic: {topic}', {topic: esc(g.topic)}) : t('No topic suggestion')}</p>
 						<p class="group-lang">${GB.groupLanguage(g.language)}</p></div></div>
 				<ul class="members">${g.members.map(m => memberItem(m)).join('')}</ul></div>`;
@@ -228,10 +255,11 @@
 								html += `<details><summary class="muted">${t('Show all {n} groups', {n: round.length})}</summary><div class="groups" style="margin-top:12px">${groupCards(round, mineIndex)}</div></details>`;
 							}
 						} else {
-							html += `<h2>${esc(title)}</h2><div class="groups">${groupCards(round, -1)}</div>`;
+							html += `<div class="groups">${groupCards(round, -1)}</div>`;
 						}
-						return html + '</section>';
+						return html + '</div></details>';
 					})
+					.reverse()
 					.join('');
 			}
 
@@ -459,6 +487,15 @@
 				const p = event.participants.find(x => x.id === id);
 				if (row && p) row.outerHTML = personRow(p);
 			}
+
+			// Remember rounds that the user opens or closes. "toggle" does not bubble, so listen while it goes down.
+			app.addEventListener(
+				'toggle',
+				e => {
+					if (e.target.matches?.('details.round')) roundOpen.set(Number(e.target.dataset.round), e.target.open);
+				},
+				true,
+			);
 
 			app.addEventListener('click', async e => {
 				const btn = e.target.closest('button');

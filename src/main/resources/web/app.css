@@ -817,6 +817,36 @@ textarea.input {
 	flex-direction: column;
 	gap: 16px;
 }
+/* A round on the participant page: a card that opens and closes. */
+details.round > summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 12px;
+	list-style: none;
+}
+details.round > summary::-webkit-details-marker {
+	display: none;
+}
+details.round > summary::after {
+	content: '';
+	margin-left: auto;
+	width: 10px;
+	height: 10px;
+	border-right: 2px solid var(--muted);
+	border-bottom: 2px solid var(--muted);
+	transform: rotate(45deg);
+	transition: transform 0.15s;
+}
+details.round[open] > summary::after {
+	transform: rotate(-135deg);
+}
+details.round[open] > summary {
+	margin-bottom: 16px;
+}
+.mygroup h3 {
+	font-size: 1.4rem;
+}
 .mygroup .big {
 	display: flex;
 	align-items: center;

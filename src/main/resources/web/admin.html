@@ -302,7 +302,7 @@
 
 			async function act(method, path, body, okText) {
 				try {
-					state = await api(method, path, body);
+					state = GB.sortNames(await api(method, path, body));
 					render();
 					if (okText) toast(typeof okText === 'function' ? okText(state) : okText);
 					return true;
@@ -864,7 +864,7 @@
 			setInterval(async () => {
 				if (document.hidden || document.querySelector('dialog[open], details.menu[open]')) return;
 				try {
-					const fresh = await api('GET', '/api/admin/state');
+					const fresh = GB.sortNames(await api('GET', '/api/admin/state'));
 					if (JSON.stringify(fresh) !== JSON.stringify(state)) {
 						state = fresh;
 						render();
@@ -876,7 +876,7 @@
 
 			api('GET', '/api/admin/state')
 				.then(s => {
-					state = s;
+					state = GB.sortNames(s);
 					render();
 					renderSettings();
 				})

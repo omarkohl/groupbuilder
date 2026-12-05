@@ -86,7 +86,7 @@
 					if (me) toast(t('Your name was freed by the organizer. Please pick your name again.'), true);
 					forget();
 				}
-				event = e;
+				event = GB.sortNames(e);
 				me = m;
 				if (me && !dirty) draft = toDraft(me);
 			}

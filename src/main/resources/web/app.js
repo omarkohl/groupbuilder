@@ -250,6 +250,25 @@ const GB = (() => {
 		el.append(text.slice(last));
 	}
 
+	// Names in alphabetical order, so that people find them quickly. Case and accents do not count: "ana" and
+	// "Ärne" are next to "Anna".
+	const collator = new Intl.Collator(lang, {sensitivity: 'base', numeric: true});
+	const byName = (a, b) => collator.compare(a.name, b.name);
+
+	/**
+	 * Sorts the people and the group members by name, in place, and returns the data. Works for /api/event and for
+	 * /api/admin/state, where members are ids.
+	 */
+	function sortNames(data) {
+		if (!data) return data;
+		data.participants?.sort(byName);
+		data.results?.forEach(round => round.forEach(g => g.members.sort(byName)));
+		const names = new Map((data.participants ?? []).map(p => [p.id, p.name]));
+		const byId = (a, b) => collator.compare(names.get(a) ?? '', names.get(b) ?? '');
+		[...(data.rounds ?? []), data.proposal].forEach(round => round?.groups?.forEach(g => g.members.sort(byId)));
+		return data;
+	}
+
 	const letter = i => String.fromCharCode(65 + i);
 	const matches = (name, query) => name.toLowerCase().includes(query.trim().toLowerCase());
 
@@ -264,6 +283,7 @@ const GB = (() => {
 		langSwitch,
 		esc,
 		linkify,
+		sortNames,
 		avatar,
 		icons,
 		searchBox,

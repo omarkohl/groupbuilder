@@ -1,11 +1,13 @@
 package net.xmp.mk.groupselection.web;
 
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -26,6 +28,12 @@ import net.xmp.mk.groupselection.web.EventData.RoundData;
 
 /** Connects the stored event to the grouping algorithm. */
 public final class GroupingService {
+
+	/** Alphabetical, case and accents do not count, as on the pages. */
+	private static final Collator BY_NAME = Collator.getInstance(Locale.ROOT);
+	static {
+		BY_NAME.setStrength(Collator.PRIMARY);
+	}
 
 	/** Most attempts for one proposal. */
 	static final int ATTEMPTS = 400;
@@ -160,8 +168,8 @@ public final class GroupingService {
 		for (final Group group : groups) {
 			final GroupData data = new GroupData();
 			data.topic = group.topic();
-			data.members = group.participants().stream().sorted(Comparator.comparing(Participant::name)).map(idOf::get)
-					.collect(Collectors.toList());
+			data.members = group.participants().stream().sorted(Comparator.comparing(Participant::name, BY_NAME))
+					.map(idOf::get).collect(Collectors.toList());
 			data.language = languageOf(event, data.members);
 			result.groups.add(data);
 			result.conflicts += group.mutualEnemiesCount();

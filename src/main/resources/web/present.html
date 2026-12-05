@@ -77,7 +77,7 @@
 
 			async function load() {
 				try {
-					event = await GB.api('GET', '/api/event');
+					event = GB.sortNames(await GB.api('GET', '/api/event'));
 				} catch {
 					return; // Keep the last view. The next poll tries again.
 				}

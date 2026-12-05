@@ -1,11 +1,31 @@
 import { expect, test } from '@playwright/test';
-import { Admin, answer, join, newContext, personRow } from './helpers';
+import { Admin, adminPage, answer, join, newContext, personRow } from './helpers';
 
 test.describe('participant', () => {
   let admin: Admin;
 
   test.beforeEach(async ({ request }) => {
     admin = new Admin(request);
+  });
+
+  test('names are in alphabetical order, without case', async ({ page, browser, request }, testInfo) => {
+    await admin.reset({}, ['bob', 'Cid', 'Ärne', 'Ann', 'dan']);
+    const order = ['Ann', 'Ärne', 'bob', 'Cid', 'dan'];
+    await page.goto('/');
+    await expect(page.locator('.name-btn > span:not(.avatar)')).toHaveText(order);
+
+    const token = await join(request, 'Eve');
+    await page.goto(`/?token=${token}`);
+    await expect(page.locator('#people li .who')).toHaveText(order);
+
+    const adminView = await adminPage(browser, testInfo);
+    await adminView.goto('/admin');
+    await adminView.getByRole('tab', { name: /Participants/ }).click();
+    await expect(adminView.locator('li[data-participant]').first()).toBeVisible();
+    const adminOrder = await adminView
+      .locator('li[data-participant]')
+      .evaluateAll(rows => rows.map(r => r.getAttribute('data-participant')));
+    expect(adminOrder).toEqual([...order, 'Eve']);
   });
 
   test('web addresses in the description are links', async ({ page }) => {

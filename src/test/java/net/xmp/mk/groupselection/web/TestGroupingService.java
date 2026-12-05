@@ -55,6 +55,18 @@ public class TestGroupingService {
 	}
 
 	@Test
+	public void membersAreInAlphabeticalOrderWithoutCase() {
+		final EventData event = new EventData();
+		for (final String name : List.of("bob", "Cid", "Ärne", "Ann")) {
+			person(event, name);
+		}
+
+		final RoundData round = GroupingService.proposeNextRound(event);
+
+		assertThat(round.groups.get(0).members).containsExactly("id-Ann", "id-Ärne", "id-bob", "id-Cid");
+	}
+
+	@Test
 	public void avoidedPeopleAreSeparatedAndCounted() {
 		final EventData event = new EventData();
 		event.maxGroupSize = 2;

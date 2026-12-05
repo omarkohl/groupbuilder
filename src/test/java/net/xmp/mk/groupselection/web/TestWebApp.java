@@ -188,6 +188,40 @@ public class TestWebApp {
 	}
 
 	@Test
+	public void logoutFreesNameAndDeletesAnswers() throws Exception {
+		final String token = register("Ann");
+		assertThat(user("POST", "/api/register", null, Map.of("name", "ann")).code()).isEqualTo(409);
+		user("PUT", "/api/me", token, Map.of("topics", List.of(), "language", "GERMAN"));
+
+		assertThat(user("POST", "/api/me/release", token, null).code()).isEqualTo(200);
+
+		assertThat(user("GET", "/api/me", token, null).code()).isEqualTo(401);
+		final JsonNode ann = admin("GET", "/api/admin/state", null).json().get("participants").get(0);
+		assertThat(ann.get("token").isNull()).isTrue();
+		assertThat(ann.get("submitted").asBoolean()).isFalse();
+		assertThat(ann.get("language").asText()).isEqualTo("BOTH");
+		register("Ann");
+	}
+
+	@Test
+	public void adminFreesNameWithOrWithoutAnswers() throws Exception {
+		final String token = register("Ann");
+		user("PUT", "/api/me", token, Map.of("language", "GERMAN"));
+		final String id = idOf(admin("GET", "/api/admin/state", null).json(), "Ann");
+
+		JsonNode ann = admin("POST", "/api/admin/participants/" + id + "/release", null).json().get("participants")
+				.get(0);
+		assertThat(ann.get("token").isNull()).isTrue();
+		assertThat(ann.get("language").asText()).isEqualTo("GERMAN");
+		assertThat(user("GET", "/api/me", token, null).code()).isEqualTo(401);
+
+		register("Ann");
+		ann = admin("POST", "/api/admin/participants/" + id + "/release?clearAnswers=true", null).json()
+				.get("participants").get(0);
+		assertThat(ann.get("language").asText()).isEqualTo("BOTH");
+	}
+
+	@Test
 	public void stateSurvivesRestart() throws Exception {
 		register("Ann");
 		final String name = new Store(dataFile).read(e -> e.participants.get(0).name);

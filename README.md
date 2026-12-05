@@ -14,18 +14,22 @@ admin makes the groups and publishes them.
 
 Workflow:
 
-1. On `/admin`, set the title, description and topics. Optionally add the
-   names of the participants (they choose their name from a list, like in
-   Tally). If "People can add their own name" is on, people can also type a
-   new name.
-2. Share the participant link. Each person gets a personal link to change the
-   answers later or on another device.
-3. Clear "Form is open" to freeze the answers.
-4. Click "Generate round 1". The number of not respected "avoid" wishes is
-   shown. Generate again until you are satisfied, then "Accept proposal".
-   Repeat for more rounds. Later rounds avoid repeated pairs and used topics.
-5. Set "Show groups to participants". The participant page shows the groups
-   and highlights the group of the person.
+1. On `/admin` → Settings, set the title, description and topics. Optionally
+   add the names of the participants (Participants → Add names). People pick
+   their name from this list, like in Tally. If "People can add their name"
+   is on, people can also type a new name.
+2. Share the participant link ("Copy participant link"). When a person picks
+   a name, nobody else can pick it. The person gets a personal link to change
+   the answers later or on another device. To free a name, the person clicks
+   "Not …? Free this name" (this deletes the answers), or the admin uses
+   "Free name" in the menu of the participant.
+3. Turn off "Form open" to freeze the answers.
+4. Groups → "Make groups". Broken "Avoid" wishes are shown. Click "Try again"
+   until you are satisfied, then "Accept". Repeat for more rounds. Later rounds
+   avoid repeated pairs and used topics.
+5. Turn on "Groups visible". Each participant sees their own group.
+
+Both pages work on mobile and desktop, and update automatically.
 
 Configuration (environment variables):
 

@@ -95,15 +95,16 @@ public final class WebApp {
 		final String participantPage = resource("web/index.html");
 		final String adminPage = resource("web/admin.html");
 		final String css = resource("web/app.css");
+		final String js = resource("web/app.js");
 
 		return Javalin.create(config -> {
 			config.startup.showJavalinBanner = false;
-			registerRoutes(config.routes, store, adminPassword, participantPage, adminPage, css);
+			registerRoutes(config.routes, store, adminPassword, participantPage, adminPage, css, js);
 		});
 	}
 
 	private static void registerRoutes(final RoutesConfig app, final Store store, final String adminPassword,
-			final String participantPage, final String adminPage, final String css) {
+			final String participantPage, final String adminPage, final String css, final String js) {
 
 		app.exception(IllegalArgumentException.class,
 				(e, ctx) -> ctx.status(400).json(Map.of("error", e.getMessage())));
@@ -115,7 +116,8 @@ public final class WebApp {
 
 		app.get("/", ctx -> ctx.html(participantPage));
 		app.get("/admin", ctx -> ctx.html(adminPage));
-		app.get("/app.css", ctx -> ctx.contentType("text/css").result(css));
+		app.get("/app.css", ctx -> ctx.contentType("text/css; charset=utf-8").result(css));
+		app.get("/app.js", ctx -> ctx.contentType("text/javascript; charset=utf-8").result(js));
 
 		// Participants
 		app.get("/api/event", ctx -> ctx.json(store.read(WebApp::publicEvent)));
@@ -127,6 +129,18 @@ public final class WebApp {
 		app.put("/api/me", ctx -> {
 			final Preferences prefs = ctx.bodyAsClass(Preferences.class);
 			ctx.json(store.update(event -> toMe(savePreferences(event, me(event, ctx), prefs))));
+		});
+
+		app.post("/api/me/release", ctx -> {
+			store.update(event -> {
+				final ParticipantData me = me(event, ctx);
+				if (event.phase != Phase.OPEN) {
+					throw new IllegalStateException("The form is closed. Ask the organizer to free your name.");
+				}
+				release(me, true);
+				return me;
+			});
+			ctx.json(Map.of());
 		});
 
 		// Admin
@@ -171,7 +185,7 @@ public final class WebApp {
 			return event;
 		})));
 		app.post("/api/admin/participants/{id}/release", ctx -> ctx.json(store.update(event -> {
-			participant(event, ctx.pathParam("id")).token = null;
+			release(participant(event, ctx.pathParam("id")), "true".equals(ctx.queryParam("clearAnswers")));
 			return event;
 		})));
 		app.post("/api/admin/proposal", ctx -> ctx.json(store.update(event -> {
@@ -258,10 +272,22 @@ public final class WebApp {
 		}
 		if (participant.token != null) {
 			throw new IllegalStateException("\"" + participant.name
-					+ "\" is already registered. Open your personal link, or ask the organizer to reset it.");
+					+ "\" is already taken. If this is you, open your personal link. If not, ask the organizer to free the name.");
 		}
 		participant.token = newSecret();
 		return participant.token;
+	}
+
+	/** Frees the name, so that somebody can pick it again. */
+	private static void release(final ParticipantData participant, final boolean clearAnswers) {
+		participant.token = null;
+		if (clearAnswers) {
+			participant.friends = new ArrayList<>();
+			participant.enemies = new ArrayList<>();
+			participant.topics = new ArrayList<>();
+			participant.language = Language.BOTH;
+			participant.submitted = false;
+		}
 	}
 
 	private static ParticipantData addParticipant(final EventData event, final String name) {

@@ -311,6 +311,25 @@ public class TestWebApp {
 	}
 
 	@Test
+	public void publicAddressIsCheckedAndShared() throws Exception {
+		settings(Map.of("baseUrl", " https://laptop.tail1234.ts.net/ "));
+		assertThat(user("GET", "/api/event", null, null).json().get("baseUrl").asText())
+				.isEqualTo("https://laptop.tail1234.ts.net");
+		final Map<String, Object> bad = new java.util.HashMap<>(Map.of("maxGroupSize", 6, "maxEnemies", 3,
+				"selfRegistration", true, "phase", "OPEN", "resultsPublished", false, "baseUrl", "laptop"));
+		assertThat(admin("PUT", "/api/admin/settings", bad).code()).isEqualTo(400);
+	}
+
+	@Test
+	public void qrCodeIsSvg() throws Exception {
+		final Res qr = call("GET", "/qr.svg?text=https%3A%2F%2Fexample.org%2F", null, null, null);
+		assertThat(qr.code()).isEqualTo(200);
+		assertThat(qr.body()).startsWith("<svg").contains("<path");
+		assertThat(call("GET", "/qr.svg?text=" + "x".repeat(QrCode.MAX_LENGTH + 1), null, null, null).code())
+				.isEqualTo(400);
+	}
+
+	@Test
 	public void stateSurvivesRestart() throws Exception {
 		register("Ann");
 		final String name = new Store(dataFile).read(e -> e.participants.get(0).name);

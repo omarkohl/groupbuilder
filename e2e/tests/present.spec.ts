@@ -45,4 +45,22 @@ test.describe('presenter mode', () => {
     await expect(page.getByText('Round 2 of 2')).toBeVisible();
     await expectNoHorizontalScroll(page);
   });
+
+  test('shows a QR code to join while the form is open', async ({ page, request }, testInfo) => {
+    await admin.settings({ maxGroupSize: 3, phase: 'OPEN', baseUrl: 'https://laptop.tail1234.ts.net/' });
+    await page.goto('/present');
+    await expect(page.getByRole('heading', { name: 'Scan to join' })).toBeVisible();
+    await expect(page.getByText('laptop.tail1234.ts.net', { exact: true })).toBeVisible();
+    await expect(page.getByText('6 people have joined')).toBeVisible();
+    const qr = page.getByAltText('QR code for https://laptop.tail1234.ts.net/');
+    await expect(qr).toBeVisible();
+    expect(await qr.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    await expectNoHorizontalScroll(page);
+    await page.screenshot({ path: testInfo.outputPath('join.png') });
+
+    // The personal link of a participant uses the public address too.
+    const token = await join(request, 'Gus');
+    await page.goto(`/?token=${token}`);
+    await expect(page.locator('.linkbox')).toContainText('https://laptop.tail1234.ts.net/?token=');
+  });
 });

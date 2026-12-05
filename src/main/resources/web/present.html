@@ -51,9 +51,7 @@ function render() {
 	document.getElementById('next').disabled = round >= rounds.length - 1;
 	document.getElementById('roundLabel').textContent = many ? `Round ${round + 1} of ${rounds.length}` : 'Groups';
 
-	const html = round < 0
-		? `<div class="present-wait"><div class="spinner" aria-hidden="true"></div>
-			<h2>The groups will appear here soon.</h2><p>This page updates automatically.</p></div>`
+	const html = round < 0 ? waitScreen()
 		: `<div class="present-groups" style="--n:${rounds[round].length}">${rounds[round].map((g, i) => `
 			<section class="present-group" aria-label="Group ${letter(i)}">
 				<div class="group-head"><div class="letter">${letter(i)}</div>
@@ -65,6 +63,22 @@ function render() {
 		document.getElementById('app').innerHTML = html;
 		shown = html;
 	}
+}
+
+/** Before the groups are published. While the form is open, people can scan the code to join. */
+function waitScreen() {
+	const joined = event.participants.filter(p => p.claimed).length;
+	if (event.phase !== 'OPEN') {
+		return `<div class="present-wait"><div class="spinner" aria-hidden="true"></div>
+			<h2>The groups will appear here soon.</h2><p>This page updates automatically.</p></div>`;
+	}
+	const url = GB.baseUrl(event) + '/';
+	return `<div class="present-join">
+		<img class="qr" src="/qr.svg?text=${encodeURIComponent(url)}" alt="QR code for ${esc(url)}">
+		<div><h2>Scan to join</h2>
+			<p>Or open <strong class="url">${esc(url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</strong></p>
+			<p class="joined"><b>${joined}</b> ${joined === 1 ? 'person has' : 'people have'} joined</p>
+			<p class="muted">The groups appear here when they are ready.</p></div></div>`;
 }
 
 function go(delta) {

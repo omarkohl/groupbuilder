@@ -3,6 +3,8 @@ package net.xmp.mk.groupselection.web;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -52,7 +54,7 @@ public final class WebApp {
 	public record GroupView(String topic, GroupLanguage language, List<PersonRef> members) {
 	}
 
-	public record PublicEvent(String title, String description, List<String> topics, int maxEnemies,
+	public record PublicEvent(String title, String description, String baseUrl, List<String> topics, int maxEnemies,
 			boolean selfRegistration, Phase phase, boolean resultsPublished, List<PersonRef> participants,
 			List<List<GroupView>> results) {
 	}
@@ -68,7 +70,7 @@ public final class WebApp {
 	}
 
 	public record Settings(String title, String description, List<String> topics, int maxGroupSize, int maxEnemies,
-			boolean selfRegistration, Phase phase, boolean resultsPublished) {
+			boolean selfRegistration, Phase phase, boolean resultsPublished, String baseUrl) {
 	}
 
 	public record NamesRequest(List<String> names) {
@@ -136,6 +138,10 @@ public final class WebApp {
 		app.get("/present", ctx -> ctx.html(presentPage));
 		app.get("/admin", ctx -> ctx.html(adminPage));
 		app.get("/app.css", ctx -> ctx.contentType("text/css; charset=utf-8").result(css));
+		app.get("/qr.svg", ctx -> {
+			ctx.header("Cache-Control", "max-age=3600");
+			ctx.contentType("image/svg+xml").result(QrCode.svg(ctx.queryParam("text")));
+		});
 		app.get("/app.js", ctx -> ctx.contentType("text/javascript; charset=utf-8").result(js));
 
 		// Participants
@@ -396,7 +402,7 @@ public final class WebApp {
 				results.add(groups);
 			}
 		}
-		return new PublicEvent(event.title, event.description, event.topics, event.maxEnemies,
+		return new PublicEvent(event.title, event.description, event.baseUrl, event.topics, event.maxEnemies,
 				event.selfRegistration, event.phase, event.resultsPublished, people, results);
 	}
 
@@ -506,7 +512,25 @@ public final class WebApp {
 		event.selfRegistration = settings.selfRegistration();
 		event.phase = settings.phase() == null ? Phase.OPEN : settings.phase();
 		event.resultsPublished = settings.resultsPublished();
+		event.baseUrl = validBaseUrl(settings.baseUrl());
 		return event;
+	}
+
+	private static String validBaseUrl(final String baseUrl) {
+		final String url = baseUrl == null ? "" : baseUrl.trim().replaceAll("/+$", "");
+		if (url.isEmpty()) {
+			return "";
+		}
+		try {
+			final URI uri = new URI(url);
+			if (!"http".equals(uri.getScheme()) && !"https".equals(uri.getScheme()) || uri.getHost() == null
+					|| uri.getQuery() != null || uri.getFragment() != null) {
+				throw new URISyntaxException(url, "not an http address");
+			}
+		} catch (final URISyntaxException e) {
+			throw new IllegalArgumentException("The public address must start with https:// or http://, for example https://laptop.tail1234.ts.net.");
+		}
+		return url;
 	}
 
 	private static ParticipantData participant(final EventData event, final String id) {

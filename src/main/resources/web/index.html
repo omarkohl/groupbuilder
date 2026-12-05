@@ -49,7 +49,7 @@ const query = {names: '', people: ''};
 
 const auth = () => token ? {'X-Token': token} : {};
 const isOpen = () => event.phase === 'OPEN';
-const link = () => `${location.origin}/?token=${encodeURIComponent(token)}`;
+const link = () => `${GB.baseUrl(event)}/?token=${encodeURIComponent(token)}`;
 
 function forget() {
 	localStorage.removeItem(TOKEN_KEY);

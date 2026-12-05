@@ -109,8 +109,12 @@ const GB = (() => {
 		return `<span class="pill lang${cls}" title="Language of the group">${icons.globe}${label}</span>`;
 	};
 
+	/** The address that other people use. The admin sets it, because "localhost" does not work for them. */
+	const baseUrl = event => event?.baseUrl || location.origin;
+	const isLocal = () => ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+
 	const letter = i => String.fromCharCode(65 + i);
 	const matches = (name, query) => name.toLowerCase().includes(query.trim().toLowerCase());
 
-	return {esc, avatar, icons, searchBox, api, toast, ask, copy, letter, matches, groupLanguage};
+	return {esc, avatar, icons, searchBox, api, toast, ask, copy, letter, matches, groupLanguage, baseUrl, isLocal};
 })();

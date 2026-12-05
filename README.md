@@ -98,6 +98,11 @@ The command shows the URL, for example
 `https://my-laptop.tail1234.ts.net/`. Give this URL to the participants. The
 admin page is at `https://my-laptop.tail1234.ts.net/admin`.
 
+Enter this URL in the admin page → Settings → "Public address". The copied
+links and the QR code then use it, also when you open the admin page at
+`localhost`. While the form is open, `/present` shows a QR code that people
+can scan to join.
+
 Check and stop:
 
 ```bash

@@ -24,6 +24,8 @@ public class EventData {
 	public boolean selfRegistration = true;
 	public Phase phase = Phase.OPEN;
 	public boolean resultsPublished = false;
+	/** Address that people use to open the app, for example https://laptop.tail1234.ts.net. Empty: not set. */
+	public String baseUrl = "";
 	public List<ParticipantData> participants = new ArrayList<>();
 	public List<RoundData> rounds = new ArrayList<>();
 	/** Not yet accepted grouping for the next round, or null. */

@@ -31,6 +31,7 @@
 			<label class="switch"><input type="checkbox" id="published"><span class="track"></span>
 				<span><strong>Groups visible</strong><small>Participants and the <a href="/present" target="_blank" rel="noopener">presenter page</a> show the accepted rounds</small></span></label>
 		</div>
+		<div class="notice warn" id="baseUrlHint" style="margin-top:20px" hidden><span>You opened this page at <b>localhost</b>. Other people cannot use links with this address. Set the <a href="#settings">public address</a> in Settings.</span></div>
 		<div class="notice" id="nextStep" style="margin-top:20px"></div>
 	</section>
 
@@ -67,6 +68,8 @@
 			<label class="field"><span>Title</span><input class="input" id="title" maxlength="120"></label>
 			<label class="field"><span>Description</span><textarea class="input" id="description"></textarea>
 				<small>Shown to participants at the top of the page.</small></label>
+			<label class="field"><span>Public address</span><input class="input" id="baseUrl" type="url" inputmode="url" placeholder="https://my-laptop.tail1234.ts.net" autocomplete="off">
+				<small>The address that people use to open this app, for example the Tailscale URL. Used for all links and the QR code. If empty, the address in your browser is used.</small></label>
 			<label class="field"><span>Topics</span><textarea class="input" id="topics" rows="6"></textarea>
 				<small>One topic on each line.</small></label>
 			<div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
@@ -107,7 +110,7 @@ let state;
 const $ = id => document.getElementById(id);
 const nameOf = id => state.participants.find(p => p.id === id)?.name ?? '(removed)';
 const byId = id => state.participants.find(p => p.id === id);
-const personalLink = p => `${location.origin}/?token=${encodeURIComponent(p.token)}`;
+const personalLink = p => `${GB.baseUrl(state)}/?token=${encodeURIComponent(p.token)}`;
 
 // ---------- Tabs ----------
 
@@ -140,7 +143,7 @@ function settingsBody(overrides = {}) {
 	return {
 		title: state.title, description: state.description, topics: state.topics,
 		maxGroupSize: state.maxGroupSize, maxEnemies: state.maxEnemies, selfRegistration: state.selfRegistration,
-		phase: state.phase, resultsPublished: state.resultsPublished, ...overrides,
+		phase: state.phase, resultsPublished: state.resultsPublished, baseUrl: state.baseUrl, ...overrides,
 	};
 }
 
@@ -159,6 +162,7 @@ function render() {
 	$('open').checked = state.phase === 'OPEN';
 	$('published').checked = state.resultsPublished;
 	$('nextStep').innerHTML = nextStep(answered);
+	$('baseUrlHint').hidden = !(GB.isLocal() && !state.baseUrl);
 	renderParticipants();
 	renderGroups();
 }
@@ -169,6 +173,7 @@ function renderSettings() {
 	$('topics').value = state.topics.join('\n');
 	$('maxGroupSize').value = state.maxGroupSize;
 	$('maxEnemies').value = state.maxEnemies;
+	$('baseUrl').value = state.baseUrl;
 	$('selfRegistration').checked = state.selfRegistration;
 }
 
@@ -313,7 +318,7 @@ $('settings').addEventListener('submit', async e => {
 	if (await act('PUT', '/api/admin/settings', settingsBody({
 		title: $('title').value, description: $('description').value, topics: $('topics').value.split('\n'),
 		maxGroupSize: Number($('maxGroupSize').value), maxEnemies: Number($('maxEnemies').value),
-		selfRegistration: $('selfRegistration').checked,
+		selfRegistration: $('selfRegistration').checked, baseUrl: $('baseUrl').value,
 	}), 'Settings saved')) renderSettings();
 });
 
@@ -356,7 +361,7 @@ document.body.addEventListener('click', async e => {
 	b.closest('details.menu')?.removeAttribute('open');
 	const p = b.dataset.id && byId(b.dataset.id);
 	switch (b.dataset.act) {
-		case 'copyPublic': copy(location.origin + '/'); break;
+		case 'copyPublic': copy(GB.baseUrl(state) + '/'); break;
 		case 'link': copy(personalLink(p)); break;
 		case 'add': {
 			const r = await ask({title: 'Add names', text: 'Participants pick their name from this list.', input: {label: 'One name on each line', multiline: true}, confirm: 'Add'});

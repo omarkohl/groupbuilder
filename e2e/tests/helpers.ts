@@ -12,6 +12,7 @@ export type Settings = {
   selfRegistration?: boolean;
   phase?: 'OPEN' | 'CLOSED';
   resultsPublished?: boolean;
+  baseUrl?: string;
 };
 
 const defaults: Required<Settings> = {
@@ -23,6 +24,7 @@ const defaults: Required<Settings> = {
   selfRegistration: true,
   phase: 'OPEN',
   resultsPublished: false,
+  baseUrl: '',
 };
 
 async function ok(response: Promise<import('@playwright/test').APIResponse>) {

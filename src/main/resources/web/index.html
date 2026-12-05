@@ -151,7 +151,8 @@ function renderResults() {
 			html += `<div class="mygroup">
 				<p class="muted small"><strong>${esc(title)}</strong> · <span>Your group</span></p>
 				<div class="big"><div class="letter">${letter(mineIndex)}</div>
-					<div><h2>Group ${letter(mineIndex)}</h2><p class="muted">${g.topic ? `Topic: ${esc(g.topic)}` : 'No topic suggestion'}</p></div></div>
+					<div><h2>Group ${letter(mineIndex)}</h2><p class="muted">${g.topic ? `Topic: ${esc(g.topic)}` : 'No topic suggestion'}</p>
+						<p class="group-lang">${GB.groupLanguage(g.language)}</p></div></div>
 				<ul class="members">${g.members.map(m => memberItem(m)).join('')}</ul></div>`;
 			if (round.length > 1) {
 				html += `<details><summary class="muted">Show all ${round.length} groups</summary><div class="groups" style="margin-top:12px">${groupCards(round, mineIndex)}</div></details>`;
@@ -171,7 +172,8 @@ function memberItem(m) {
 function groupCards(round, mineIndex) {
 	return round.map((g, i) => `<div class="group${i === mineIndex ? ' mine' : ''}">
 		<div class="group-head"><div class="letter">${letter(i)}</div>
-		<div><strong>Group ${letter(i)}</strong><div class="topic">${g.topic ? esc(g.topic) : 'No topic suggestion'}</div></div></div>
+		<div><strong>Group ${letter(i)}</strong><div class="topic">${g.topic ? esc(g.topic) : 'No topic suggestion'}</div>
+		<div class="group-lang">${GB.groupLanguage(g.language)}</div></div></div>
 		<ul class="members">${g.members.map(m => memberItem(m)).join('')}</ul></div>`).join('');
 }
 

@@ -9,7 +9,9 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import net.xmp.mk.groupselection.Participant.Language;
 import net.xmp.mk.groupselection.RandomDoublesSingleton;
+import net.xmp.mk.groupselection.web.EventData.GroupLanguage;
 import net.xmp.mk.groupselection.web.EventData.ParticipantData;
 import net.xmp.mk.groupselection.web.EventData.RoundData;
 
@@ -91,5 +93,48 @@ public class TestGroupingService {
 		final RoundData round = GroupingService.proposeNextRound(event);
 
 		assertThat(round.groups.get(0).topic).isNull();
+	}
+
+	@Test
+	public void groupLanguageFollowsMembers() {
+		final EventData event = new EventData();
+		person(event, "A").language = Language.GERMAN;
+		person(event, "B").language = Language.ENGLISH;
+		person(event, "C");
+
+		assertThat(GroupingService.languageOf(event, List.of("id-C"))).isEqualTo(GroupLanguage.ANY);
+		assertThat(GroupingService.languageOf(event, List.of("id-A", "id-C"))).isEqualTo(GroupLanguage.GERMAN);
+		assertThat(GroupingService.languageOf(event, List.of("id-B", "id-C"))).isEqualTo(GroupLanguage.ENGLISH);
+		assertThat(GroupingService.languageOf(event, List.of("id-A", "id-B"))).isEqualTo(GroupLanguage.MIXED);
+	}
+
+	@Test
+	public void proposedGroupsGetLanguage() {
+		final EventData event = new EventData();
+		event.maxGroupSize = 2;
+		person(event, "A").language = Language.GERMAN;
+		person(event, "B").language = Language.GERMAN;
+		person(event, "C").language = Language.ENGLISH;
+		person(event, "D").language = Language.ENGLISH;
+
+		final RoundData round = GroupingService.proposeNextRound(event);
+
+		assertThat(round.groups).extracting(g -> g.language).containsExactlyInAnyOrder(GroupLanguage.GERMAN,
+				GroupLanguage.ENGLISH);
+	}
+
+	@Test
+	public void oldGroupsWithoutLanguageGetOne() {
+		final EventData event = new EventData();
+		person(event, "A").language = Language.ENGLISH;
+		final RoundData round = new RoundData();
+		final EventData.GroupData group = new EventData.GroupData();
+		group.members.add("id-A");
+		round.groups.add(group);
+		event.rounds.add(round);
+
+		GroupingService.fillMissingLanguages(event);
+
+		assertThat(group.language).isEqualTo(GroupLanguage.ENGLISH);
 	}
 }

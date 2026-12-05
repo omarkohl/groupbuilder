@@ -8,13 +8,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import net.xmp.mk.groupselection.Group;
 import net.xmp.mk.groupselection.Participant;
+import net.xmp.mk.groupselection.Participant.Language;
 import net.xmp.mk.groupselection.Selector;
 import net.xmp.mk.groupselection.web.EventData.GroupData;
+import net.xmp.mk.groupselection.web.EventData.GroupLanguage;
 import net.xmp.mk.groupselection.web.EventData.ParticipantData;
 import net.xmp.mk.groupselection.web.EventData.RoundData;
 
@@ -46,10 +49,34 @@ public final class GroupingService {
 			data.topic = group.topic();
 			data.members = group.participants().stream().sorted(Comparator.comparing(Participant::name))
 					.map(idOf::get).collect(Collectors.toList());
+			data.language = languageOf(event, data.members);
 			result.groups.add(data);
 			result.conflicts += group.mutualEnemiesCount();
 		}
 		return result;
+	}
+
+	/** Derives the group language from the language that each member wants. */
+	public static GroupLanguage languageOf(final EventData event, final List<String> memberIds) {
+		final Set<Language> wanted = memberIds.stream().map(event::participantById).flatMap(Optional::stream)
+				.map(p -> p.language).filter(l -> l != Language.BOTH).collect(Collectors.toSet());
+		if (wanted.size() > 1) {
+			return GroupLanguage.MIXED;
+		}
+		if (wanted.contains(Language.GERMAN)) {
+			return GroupLanguage.GERMAN;
+		}
+		return wanted.contains(Language.ENGLISH) ? GroupLanguage.ENGLISH : GroupLanguage.ANY;
+	}
+
+	/** Sets the language of groups that were stored before groups had a language. */
+	public static void fillMissingLanguages(final EventData event) {
+		final List<RoundData> rounds = new ArrayList<>(event.rounds);
+		if (event.proposal != null) {
+			rounds.add(event.proposal);
+		}
+		rounds.stream().flatMap(r -> r.groups.stream()).filter(g -> g.language == null)
+				.forEach(g -> g.language = languageOf(event, g.members));
 	}
 
 	private static Map<String, Participant> buildParticipants(final EventData event) {

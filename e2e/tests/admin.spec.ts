@@ -59,6 +59,7 @@ test.describe('admin', () => {
     await page.getByRole('button', { name: 'Make groups' }).click();
     await expect(page.getByRole('heading', { name: 'Proposal for round 1' })).toBeVisible();
     await expect(page.locator('#proposal .group')).toHaveCount(2);
+    await expect(page.locator('#proposal .group .pill.lang')).toHaveCount(2);
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.locator('#proposal .group')).toHaveCount(2);
     await page.getByRole('button', { name: 'Accept round 1' }).click();

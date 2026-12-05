@@ -26,6 +26,7 @@ public class Store {
 		this.file = file;
 		try {
 			data = Files.exists(file) ? MAPPER.readValue(file.toFile(), EventData.class) : new EventData();
+			GroupingService.fillMissingLanguages(data);
 		} catch (final IOException e) {
 			throw new UncheckedIOException("Cannot read " + file, e);
 		}

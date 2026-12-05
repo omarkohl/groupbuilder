@@ -151,7 +151,7 @@ test.describe('participant', () => {
     await admin.reset({ maxGroupSize: 3 });
     const token = await join(request, 'Ann');
     for (const name of ['Bob', 'Cid', 'Dan', 'Eve', 'Fay']) await join(request, name);
-    await answer(request, token, { topics: ['AI safety'] });
+    await answer(request, token, { topics: ['AI safety'], language: 'GERMAN' });
     await admin.settings({ maxGroupSize: 3, phase: 'CLOSED' });
     await admin.post('/api/admin/proposal');
     await admin.post('/api/admin/proposal/accept');
@@ -164,9 +164,12 @@ test.describe('participant', () => {
     await expect(page.getByText('Your group', { exact: true })).toBeVisible();
     await expect(page.locator('.mygroup .members li')).toHaveCount(3);
     await expect(page.locator('.mygroup .members li.me')).toContainText('Ann (you)');
+    await expect(page.locator('.mygroup .pill.lang')).toHaveText('German');
     await page.getByText('Show all 2 groups').click();
     await expect(page.locator('.group')).toHaveCount(2);
     await expect(page.locator('.group.mine')).toHaveCount(1);
+    await expect(page.locator('.group.mine .pill.lang')).toHaveText('German');
+    await expect(page.locator('.group:not(.mine) .pill.lang')).toHaveText('German or English');
   });
 
   test('the page shows the groups without a reload', async ({ page, request }) => {

@@ -27,6 +27,7 @@ import io.javalin.http.UnauthorizedResponse;
 import io.javalin.security.BasicAuthCredentials;
 import net.xmp.mk.groupselection.Participant.Language;
 import net.xmp.mk.groupselection.web.EventData.GroupData;
+import net.xmp.mk.groupselection.web.EventData.GroupLanguage;
 import net.xmp.mk.groupselection.web.EventData.ParticipantData;
 import net.xmp.mk.groupselection.web.EventData.Phase;
 import net.xmp.mk.groupselection.web.EventData.RoundData;
@@ -43,7 +44,7 @@ public final class WebApp {
 	public record PersonRef(String id, String name, boolean claimed) {
 	}
 
-	public record GroupView(String topic, List<PersonRef> members) {
+	public record GroupView(String topic, GroupLanguage language, List<PersonRef> members) {
 	}
 
 	public record PublicEvent(String title, String description, List<String> topics, int maxEnemies,
@@ -241,7 +242,7 @@ public final class WebApp {
 			for (final RoundData round : event.rounds) {
 				final List<GroupView> groups = new ArrayList<>();
 				for (final GroupData group : round.groups) {
-					groups.add(new GroupView(group.topic,
+					groups.add(new GroupView(group.topic, group.language,
 							group.members.stream().filter(names::containsKey)
 									.map(id -> new PersonRef(id, names.get(id), true)).collect(Collectors.toList())));
 				}

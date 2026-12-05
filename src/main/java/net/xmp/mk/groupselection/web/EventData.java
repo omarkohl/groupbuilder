@@ -61,8 +61,15 @@ public class EventData {
 		public int conflicts;
 	}
 
+	/** The language a group speaks. MIXED means members want different languages. */
+	public enum GroupLanguage {
+		GERMAN, ENGLISH, ANY, MIXED
+	}
+
 	public static class GroupData {
 		public String topic;
+		/** Set when the group is made, so later changes to preferences do not change it. */
+		public GroupLanguage language;
 		public List<String> members = new ArrayList<>();
 	}
 }

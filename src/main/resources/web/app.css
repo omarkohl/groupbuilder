@@ -250,6 +250,8 @@ textarea.input { min-height: 110px; resize: vertical; }
 .letter { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; background: var(--surface-2); color: var(--accent); border: 1px solid var(--line); }
 .group.mine .letter { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .group .topic { font-size: .85rem; color: var(--muted); }
+.group-lang { margin: 4px 0 0; }
+.pill.lang { font-weight: 500; font-size: .72rem; padding: 1px 8px; }
 .members { list-style: none; margin: 0; padding: 0; }
 .members li { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
 .members li.me { font-weight: 700; }

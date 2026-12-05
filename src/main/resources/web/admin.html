@@ -203,7 +203,8 @@ function conflictsOf(round) {
 function groupCards(round, conflictIds = new Set()) {
 	return '<div class="groups">' + round.groups.map((g, i) => `<div class="group">
 		<div class="group-head"><div class="letter">${letter(i)}</div>
-		<div><strong>Group ${letter(i)}</strong> <span class="muted small">· ${g.members.length}</span><div class="topic">${g.topic ? esc(g.topic) : 'No topic suggestion'}</div></div></div>
+		<div><strong>Group ${letter(i)}</strong> <span class="muted small">· ${g.members.length}</span><div class="topic">${g.topic ? esc(g.topic) : 'No topic suggestion'}</div>
+		<div class="group-lang">${GB.groupLanguage(g.language)}</div></div></div>
 		<ul class="members">${g.members.map(id => `<li${conflictIds.has(id) ? ' class="conflict"' : ''}>${avatar(nameOf(id))}<span>${esc(nameOf(id))}</span></li>`).join('')}</ul>
 	</div>`).join('') + '</div>';
 }

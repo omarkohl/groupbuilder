@@ -12,6 +12,7 @@ const GB = (() => {
 		search: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
 		check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
 		x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+		globe: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
 		dots: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
 	};
 
@@ -99,8 +100,17 @@ const GB = (() => {
 		toast('Link copied');
 	}
 
+	const GROUP_LANGUAGES = {
+		GERMAN: ['German', ''], ENGLISH: ['English', ''], ANY: ['German or English', ''], MIXED: ['Mixed languages', ' warn'],
+	};
+	/** Badge with the language of a group. */
+	const groupLanguage = language => {
+		const [label, cls] = GROUP_LANGUAGES[language] || GROUP_LANGUAGES.ANY;
+		return `<span class="pill lang${cls}" title="Language of the group">${icons.globe}${label}</span>`;
+	};
+
 	const letter = i => String.fromCharCode(65 + i);
 	const matches = (name, query) => name.toLowerCase().includes(query.trim().toLowerCase());
 
-	return {esc, avatar, icons, searchBox, api, toast, ask, copy, letter, matches};
+	return {esc, avatar, icons, searchBox, api, toast, ask, copy, letter, matches, groupLanguage};
 })();

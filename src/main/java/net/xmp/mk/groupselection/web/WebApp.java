@@ -1,0 +1,366 @@
+package net.xmp.mk.groupselection.web;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import io.javalin.Javalin;
+import io.javalin.config.RoutesConfig;
+import io.javalin.http.Context;
+import io.javalin.http.UnauthorizedResponse;
+import io.javalin.security.BasicAuthCredentials;
+import net.xmp.mk.groupselection.Participant.Language;
+import net.xmp.mk.groupselection.web.EventData.GroupData;
+import net.xmp.mk.groupselection.web.EventData.ParticipantData;
+import net.xmp.mk.groupselection.web.EventData.Phase;
+import net.xmp.mk.groupselection.web.EventData.RoundData;
+
+/** Web UI and JSON API that replace the Tally form. */
+public final class WebApp {
+
+	private static final Logger LOG = LoggerFactory.getLogger(WebApp.class);
+	private static final String ADMIN_USER = "admin";
+	private static final String TOKEN_HEADER = "X-Token";
+	private static final int MAX_NAME_LENGTH = 60;
+	private static final SecureRandom RANDOM = new SecureRandom();
+
+	public record PersonRef(String id, String name, boolean claimed) {
+	}
+
+	public record GroupView(String topic, List<PersonRef> members) {
+	}
+
+	public record PublicEvent(String title, String description, List<String> topics, int maxEnemies,
+			boolean selfRegistration, Phase phase, boolean resultsPublished, List<PersonRef> participants,
+			List<List<GroupView>> results) {
+	}
+
+	public record Me(String id, String name, boolean submitted, List<String> friends, List<String> enemies,
+			List<String> topics, Language language) {
+	}
+
+	public record RegisterRequest(String participantId, String name) {
+	}
+
+	public record Preferences(List<String> friends, List<String> enemies, List<String> topics, Language language) {
+	}
+
+	public record Settings(String title, String description, List<String> topics, int maxGroupSize, int maxEnemies,
+			boolean selfRegistration, Phase phase, boolean resultsPublished) {
+	}
+
+	public record NamesRequest(List<String> names) {
+	}
+
+	public record RenameRequest(String name) {
+	}
+
+	private WebApp() {
+	}
+
+	public static void main(final String[] args) {
+		final int port = Integer.parseInt(env("PORT", "8080"));
+		final Path dataFile = Path.of(env("DATA_FILE", "data/groupbuilder.json"));
+		String password = env("ADMIN_PASSWORD", "");
+		if (password.isBlank()) {
+			password = newSecret().substring(0, 16);
+			LOG.warn("ADMIN_PASSWORD is not set. Generated admin password: {}", password);
+		}
+		LOG.info("Data file: {}", dataFile.toAbsolutePath());
+		create(new Store(dataFile), password).start(port);
+	}
+
+	private static String env(final String name, final String fallback) {
+		final String value = System.getenv(name);
+		return value == null ? fallback : value;
+	}
+
+	public static Javalin create(final Store store, final String adminPassword) {
+		final String participantPage = resource("web/index.html");
+		final String adminPage = resource("web/admin.html");
+		final String css = resource("web/app.css");
+
+		return Javalin.create(config -> {
+			config.startup.showJavalinBanner = false;
+			registerRoutes(config.routes, store, adminPassword, participantPage, adminPage, css);
+		});
+	}
+
+	private static void registerRoutes(final RoutesConfig app, final Store store, final String adminPassword,
+			final String participantPage, final String adminPage, final String css) {
+
+		app.exception(IllegalArgumentException.class,
+				(e, ctx) -> ctx.status(400).json(Map.of("error", e.getMessage())));
+		app.exception(IllegalStateException.class,
+				(e, ctx) -> ctx.status(409).json(Map.of("error", e.getMessage())));
+
+		app.before("/admin", ctx -> requireAdmin(ctx, adminPassword));
+		app.before("/api/admin/*", ctx -> requireAdmin(ctx, adminPassword));
+
+		app.get("/", ctx -> ctx.html(participantPage));
+		app.get("/admin", ctx -> ctx.html(adminPage));
+		app.get("/app.css", ctx -> ctx.contentType("text/css").result(css));
+
+		// Participants
+		app.get("/api/event", ctx -> ctx.json(store.read(WebApp::publicEvent)));
+		app.post("/api/register", ctx -> {
+			final RegisterRequest request = ctx.bodyAsClass(RegisterRequest.class);
+			ctx.json(Map.of("token", store.update(event -> register(event, request))));
+		});
+		app.get("/api/me", ctx -> ctx.json(store.read(event -> toMe(me(event, ctx)))));
+		app.put("/api/me", ctx -> {
+			final Preferences prefs = ctx.bodyAsClass(Preferences.class);
+			ctx.json(store.update(event -> toMe(savePreferences(event, me(event, ctx), prefs))));
+		});
+
+		// Admin
+		app.get("/api/admin/state", ctx -> ctx.json(store.read(event -> event)));
+		app.put("/api/admin/settings", ctx -> {
+			final Settings settings = ctx.bodyAsClass(Settings.class);
+			ctx.json(store.update(event -> applySettings(event, settings)));
+		});
+		app.post("/api/admin/participants", ctx -> {
+			final NamesRequest request = ctx.bodyAsClass(NamesRequest.class);
+			ctx.json(store.update(event -> {
+				for (final String name : request.names() == null ? List.<String>of() : request.names()) {
+					if (!name.isBlank() && event.participantByName(name).isEmpty()) {
+						addParticipant(event, name);
+					}
+				}
+				return event;
+			}));
+		});
+		app.put("/api/admin/participants/{id}", ctx -> {
+			final RenameRequest request = ctx.bodyAsClass(RenameRequest.class);
+			ctx.json(store.update(event -> {
+				final ParticipantData participant = participant(event, ctx.pathParam("id"));
+				final String name = validName(request.name());
+				event.participantByName(name).filter(p -> p != participant).ifPresent(p -> {
+					throw new IllegalArgumentException("The name \"" + name + "\" is already used.");
+				});
+				participant.name = name;
+				return event;
+			}));
+		});
+		app.delete("/api/admin/participants/{id}", ctx -> ctx.json(store.update(event -> {
+			final String id = participant(event, ctx.pathParam("id")).id;
+			event.participants.removeIf(p -> p.id.equals(id));
+			for (final ParticipantData other : event.participants) {
+				other.friends.remove(id);
+				other.enemies.remove(id);
+			}
+			if (event.proposal != null) {
+				event.proposal.groups.forEach(g -> g.members.remove(id));
+			}
+			return event;
+		})));
+		app.post("/api/admin/participants/{id}/release", ctx -> ctx.json(store.update(event -> {
+			participant(event, ctx.pathParam("id")).token = null;
+			return event;
+		})));
+		app.post("/api/admin/proposal", ctx -> ctx.json(store.update(event -> {
+			if (event.participants.isEmpty()) {
+				throw new IllegalStateException("There are no participants.");
+			}
+			event.proposal = GroupingService.proposeNextRound(event);
+			return event;
+		})));
+		app.delete("/api/admin/proposal", ctx -> ctx.json(store.update(event -> {
+			event.proposal = null;
+			return event;
+		})));
+		app.post("/api/admin/proposal/accept", ctx -> ctx.json(store.update(event -> {
+			if (event.proposal == null) {
+				throw new IllegalStateException("There is no proposal to accept.");
+			}
+			event.rounds.add(event.proposal);
+			event.proposal = null;
+			return event;
+		})));
+		app.delete("/api/admin/rounds/last", ctx -> ctx.json(store.update(event -> {
+			if (event.rounds.isEmpty()) {
+				throw new IllegalStateException("There is no round to remove.");
+			}
+			event.rounds.remove(event.rounds.size() - 1);
+			return event;
+		})));
+		app.post("/api/admin/reset", ctx -> {
+			store.replace(new EventData());
+			ctx.json(store.read(event -> event));
+		});
+	}
+
+	private static void requireAdmin(final Context ctx, final String adminPassword) {
+		final BasicAuthCredentials credentials = ctx.basicAuthCredentials();
+		if (credentials == null || !ADMIN_USER.equals(credentials.getUsername())
+				|| !MessageDigest.isEqual(credentials.getPassword().getBytes(StandardCharsets.UTF_8),
+						adminPassword.getBytes(StandardCharsets.UTF_8))) {
+			ctx.header("WWW-Authenticate", "Basic realm=\"GroupBuilder admin\", charset=\"UTF-8\"");
+			throw new UnauthorizedResponse();
+		}
+	}
+
+	static PublicEvent publicEvent(final EventData event) {
+		final List<PersonRef> people = event.participants.stream()
+				.map(p -> new PersonRef(p.id, p.name, p.token != null)).collect(Collectors.toList());
+		List<List<GroupView>> results = null;
+		if (event.resultsPublished) {
+			final Map<String, String> names = new HashMap<>();
+			event.participants.forEach(p -> names.put(p.id, p.name));
+			results = new ArrayList<>();
+			for (final RoundData round : event.rounds) {
+				final List<GroupView> groups = new ArrayList<>();
+				for (final GroupData group : round.groups) {
+					groups.add(new GroupView(group.topic,
+							group.members.stream().filter(names::containsKey)
+									.map(id -> new PersonRef(id, names.get(id), true)).collect(Collectors.toList())));
+				}
+				results.add(groups);
+			}
+		}
+		return new PublicEvent(event.title, event.description, event.topics, event.maxEnemies,
+				event.selfRegistration, event.phase, event.resultsPublished, people, results);
+	}
+
+	private static String register(final EventData event, final RegisterRequest request) {
+		if (event.phase != Phase.OPEN) {
+			throw new IllegalStateException("Registration is closed.");
+		}
+		final ParticipantData participant;
+		if (request.participantId() != null && !request.participantId().isBlank()) {
+			participant = participant(event, request.participantId());
+		} else {
+			final String name = validName(request.name());
+			final var existing = event.participantByName(name);
+			if (existing.isPresent()) {
+				participant = existing.get();
+			} else if (event.selfRegistration) {
+				participant = addParticipant(event, name);
+			} else {
+				throw new IllegalArgumentException("Please choose your name from the list.");
+			}
+		}
+		if (participant.token != null) {
+			throw new IllegalStateException("\"" + participant.name
+					+ "\" is already registered. Open your personal link, or ask the organizer to reset it.");
+		}
+		participant.token = newSecret();
+		return participant.token;
+	}
+
+	private static ParticipantData addParticipant(final EventData event, final String name) {
+		final ParticipantData participant = new ParticipantData();
+		participant.id = UUID.randomUUID().toString();
+		participant.name = validName(name);
+		event.participants.add(participant);
+		return participant;
+	}
+
+	private static ParticipantData me(final EventData event, final Context ctx) {
+		return event.participantByToken(ctx.header(TOKEN_HEADER)).orElseThrow(UnauthorizedResponse::new);
+	}
+
+	private static Me toMe(final ParticipantData p) {
+		return new Me(p.id, p.name, p.submitted, p.friends, p.enemies, p.topics, p.language);
+	}
+
+	private static ParticipantData savePreferences(final EventData event, final ParticipantData me,
+			final Preferences prefs) {
+		if (event.phase != Phase.OPEN) {
+			throw new IllegalStateException("The form is closed. You can no longer change your answers.");
+		}
+		final List<String> friends = validIds(event, me, prefs.friends());
+		final List<String> enemies = validIds(event, me, prefs.enemies());
+		if (enemies.size() > event.maxEnemies) {
+			throw new IllegalArgumentException("You can choose at most " + event.maxEnemies + " people to avoid.");
+		}
+		if (friends.stream().anyMatch(enemies::contains)) {
+			throw new IllegalArgumentException("A person cannot be in both lists.");
+		}
+		final Set<String> topics = new LinkedHashSet<>(prefs.topics() == null ? List.of() : prefs.topics());
+		if (!event.topics.containsAll(topics)) {
+			throw new IllegalArgumentException("Unknown topic.");
+		}
+		me.friends = friends;
+		me.enemies = enemies;
+		me.topics = new ArrayList<>(topics);
+		me.language = prefs.language() == null ? Language.BOTH : prefs.language();
+		me.submitted = true;
+		return me;
+	}
+
+	private static List<String> validIds(final EventData event, final ParticipantData me, final List<String> ids) {
+		final Set<String> result = new LinkedHashSet<>(ids == null ? List.of() : ids);
+		for (final String id : result) {
+			if (id.equals(me.id) || event.participantById(id).isEmpty()) {
+				throw new IllegalArgumentException("Unknown participant.");
+			}
+		}
+		return new ArrayList<>(result);
+	}
+
+	private static EventData applySettings(final EventData event, final Settings settings) {
+		if (settings.maxGroupSize() < 2) {
+			throw new IllegalArgumentException("The maximum group size must be at least 2.");
+		}
+		if (settings.maxEnemies() < 0) {
+			throw new IllegalArgumentException("The maximum number of people to avoid must not be negative.");
+		}
+		event.title = settings.title() == null || settings.title().isBlank() ? "Group Selection"
+				: settings.title().trim();
+		event.description = settings.description() == null ? "" : settings.description().trim();
+		event.topics = new ArrayList<>((settings.topics() == null ? List.<String>of() : settings.topics()).stream()
+				.map(String::trim).filter(t -> !t.isEmpty()).collect(Collectors.toCollection(LinkedHashSet::new)));
+		event.maxGroupSize = settings.maxGroupSize();
+		event.maxEnemies = settings.maxEnemies();
+		event.selfRegistration = settings.selfRegistration();
+		event.phase = settings.phase() == null ? Phase.OPEN : settings.phase();
+		event.resultsPublished = settings.resultsPublished();
+		return event;
+	}
+
+	private static ParticipantData participant(final EventData event, final String id) {
+		return event.participantById(id).orElseThrow(() -> new IllegalArgumentException("Unknown participant."));
+	}
+
+	private static String validName(final String name) {
+		final String trimmed = name == null ? "" : name.trim().replaceAll("\\s+", " ");
+		if (trimmed.isEmpty() || trimmed.length() > MAX_NAME_LENGTH) {
+			throw new IllegalArgumentException("Please enter a name with 1 to " + MAX_NAME_LENGTH + " characters.");
+		}
+		return trimmed;
+	}
+
+	private static String newSecret() {
+		final byte[] bytes = new byte[24];
+		RANDOM.nextBytes(bytes);
+		return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+	}
+
+	private static String resource(final String path) {
+		try (InputStream in = WebApp.class.getClassLoader().getResourceAsStream(path)) {
+			if (in == null) {
+				throw new IllegalStateException("Missing resource " + path);
+			}
+			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+		} catch (final IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+}

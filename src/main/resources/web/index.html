@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Group Selection</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main>
+	<h1 id="title">Group Selection</h1>
+	<p id="description" class="muted"></p>
+	<div id="app"><p class="muted">Loading…</p></div>
+</main>
+<script>
+const TOKEN_KEY = 'groupbuilder-token';
+const LANGUAGES = [['BOTH', 'No strong preference'], ['ENGLISH', 'English'], ['GERMAN', 'German']];
+const app = document.getElementById('app');
+
+// A personal link (?token=…) logs the person in on this device.
+const params = new URLSearchParams(location.search);
+if (params.get('token')) {
+	localStorage.setItem(TOKEN_KEY, params.get('token'));
+	history.replaceState(null, '', location.pathname);
+}
+let token = localStorage.getItem(TOKEN_KEY);
+let event, me, pollTimer;
+
+function esc(s) {
+	return String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+}
+
+async function api(method, path, body) {
+	const res = await fetch(path, {
+		method,
+		headers: {'Content-Type': 'application/json', ...(token ? {'X-Token': token} : {})},
+		body: body === undefined ? undefined : JSON.stringify(body),
+	});
+	if (res.status === 401) throw Object.assign(new Error('unauthorized'), {status: 401});
+	const data = await res.json().catch(() => ({}));
+	if (!res.ok) throw new Error(data.error || data.title || ('Error ' + res.status));
+	return data;
+}
+
+async function load() {
+	event = await api('GET', '/api/event');
+	document.title = event.title;
+	document.getElementById('title').textContent = event.title;
+	document.getElementById('description').textContent = event.description;
+	me = null;
+	if (token) {
+		try {
+			me = await api('GET', '/api/me');
+		} catch (e) {
+			if (e.status !== 401) throw e;
+			localStorage.removeItem(TOKEN_KEY);
+			token = null;
+		}
+	}
+	render();
+	// Pick up published results without a manual reload.
+	clearTimeout(pollTimer);
+	if (!event.resultsPublished && (event.phase !== 'OPEN' || !me)) {
+		pollTimer = setTimeout(() => load().catch(showFatal), 20000);
+	}
+}
+
+function render() {
+	let html = '';
+	if (event.resultsPublished) html += renderResults();
+	if (me) {
+		html += renderMe();
+	} else if (event.phase === 'OPEN') {
+		html += renderRegister();
+	} else if (!event.resultsPublished) {
+		html += '<div class="card"><p>Registration is closed. The groups will be shown here when they are ready.</p></div>';
+	}
+	app.innerHTML = html;
+	bind();
+}
+
+function renderResults() {
+	if (!event.results.length) return '<div class="card"><p>There are no groups yet.</p></div>';
+	let html = '<div class="card"><h2>Groups</h2>';
+	event.results.forEach((round, i) => {
+		if (event.results.length > 1) html += `<h3>Round ${i + 1}</h3>`;
+		html += '<div class="groups">';
+		round.forEach((group, g) => {
+			const mine = me && group.members.some(m => m.id === me.id);
+			html += `<div class="group${mine ? ' mine' : ''}"><strong>Group ${String.fromCharCode(65 + g)}${mine ? ' (your group)' : ''}</strong>
+				<div class="topic">${group.topic ? esc(group.topic) : 'No topic suggestion'}</div><ul>`;
+			group.members.forEach(m => html += `<li${me && m.id === me.id ? ' class="me"' : ''}>${esc(m.name)}</li>`);
+			html += '</ul></div>';
+		});
+		html += '</div>';
+	});
+	return html + '</div>';
+}
+
+function renderRegister() {
+	const free = event.participants.filter(p => !p.claimed);
+	let html = '<div class="card"><h2>Who are you?</h2><form id="register">';
+	if (free.length) {
+		html += '<label for="pick">Choose your name</label><select id="pick"><option value="">–</option>';
+		free.forEach(p => html += `<option value="${esc(p.id)}">${esc(p.name)}</option>`);
+		html += '</select>';
+	}
+	if (event.selfRegistration) {
+		html += `<label for="newname">${free.length ? 'Or, if your name is not in the list, enter it' : 'Your name'}</label>
+			<input type="text" id="newname" maxlength="60" autocomplete="name">`;
+	}
+	if (!free.length && !event.selfRegistration) {
+		html += '<p>There are no names to choose from. Please ask the organizer.</p>';
+	}
+	html += '<div class="row"><button type="submit">Continue</button></div><div class="msg" id="msg"></div></form></div>';
+	return html;
+}
+
+function renderMe() {
+	const others = event.participants.filter(p => p.id !== me.id);
+	const open = event.phase === 'OPEN';
+	const dis = open ? '' : ' disabled';
+	const link = `${location.origin}/?token=${encodeURIComponent(token)}`;
+	const checks = (name, items, selected) => items.length
+		? '<div class="choices">' + items.map(([value, label]) => `<label><input type="checkbox" name="${name}" value="${esc(value)}"${selected.includes(value) ? ' checked' : ''}${dis}> ${esc(label)}</label>`).join('') + '</div>'
+		: '<p class="muted">Nothing to choose yet.</p>';
+	const people = others.map(p => [p.id, p.name]);
+
+	let html = `<div class="card"><h2>Hello ${esc(me.name)}</h2>
+		<p class="muted">${open
+			? (me.submitted ? 'Your answers are saved. You can change them until the organizer closes the form.' : 'Please answer the questions below and click “Save”.')
+			: 'The form is closed. These are your answers.'}</p>
+		<p class="muted">Your personal link. Use it to come back on another device. Do not share it:<br>
+		<code class="link">${esc(link)}</code> <button type="button" class="small secondary" id="copy">Copy</button></p></div>
+		<form id="prefs" class="card">
+		<h2>If you could choose, who should be in your group?</h2>
+		<p class="muted">Name people you feel particularly comfortable with. If possible, you will be placed in the same group. If you don't care, leave this question empty.</p>
+		${checks('friends', people, me.friends)}
+		<h2 style="margin-top:24px">If you could choose, who should NOT be in your group? (Max. ${event.maxEnemies})</h2>
+		<p class="muted">Name people you DO NOT want to be in a group with. If possible, these people will be placed in different groups from your own. If you don't care, leave this question empty.</p>
+		${checks('enemies', people, me.enemies)}
+		<h2 style="margin-top:24px">Which discussion topics do you prefer?</h2>
+		<p class="muted">Name topics you are most excited to discuss. If possible, you will be placed in a group that discusses these topics. If you don't care, leave this question empty.</p>
+		${checks('topics', event.topics.map(t => [t, t]), me.topics)}
+		<h2 style="margin-top:24px">Is there a language you STRONGLY prefer?</h2>
+		<p class="muted">Choose “No strong preference” if you have no or only a slight preference.</p>
+		<div class="choices">${LANGUAGES.map(([v, l]) => `<label><input type="radio" name="language" value="${v}"${me.language === v ? ' checked' : ''}${dis}> ${l}</label>`).join('')}</div>
+		${open ? '<div class="row"><button type="submit">Save</button></div>' : ''}
+		<div class="msg" id="msg"></div></form>`;
+	return html;
+}
+
+function checked(name) {
+	return [...document.querySelectorAll(`input[name=${name}]:checked`)].map(i => i.value);
+}
+
+function message(text, ok) {
+	const el = document.getElementById('msg');
+	el.textContent = text;
+	el.className = 'msg ' + (ok ? 'ok' : 'error');
+}
+
+function bind() {
+	const register = document.getElementById('register');
+	if (register) register.addEventListener('submit', async e => {
+		e.preventDefault();
+		const pick = document.getElementById('pick')?.value || '';
+		const name = document.getElementById('newname')?.value.trim() || '';
+		if (!pick && !name) return message('Please choose or enter your name.');
+		try {
+			const res = await api('POST', '/api/register', pick ? {participantId: pick} : {name});
+			token = res.token;
+			localStorage.setItem(TOKEN_KEY, token);
+			await load();
+		} catch (err) {
+			message(err.message);
+		}
+	});
+
+	const prefs = document.getElementById('prefs');
+	if (!prefs) return;
+	const limitEnemies = () => {
+		const full = checked('enemies').length >= event.maxEnemies;
+		document.querySelectorAll('input[name=enemies]').forEach(i => {
+			if (event.phase !== 'OPEN') return;
+			i.disabled = full && !i.checked;
+			i.parentElement.classList.toggle('disabled', i.disabled);
+		});
+	};
+	prefs.addEventListener('change', e => {
+		// A person cannot be in both lists.
+		if (e.target.checked && (e.target.name === 'friends' || e.target.name === 'enemies')) {
+			const other = e.target.name === 'friends' ? 'enemies' : 'friends';
+			const twin = document.querySelector(`input[name=${other}][value="${CSS.escape(e.target.value)}"]`);
+			if (twin) twin.checked = false;
+		}
+		limitEnemies();
+	});
+	limitEnemies();
+	prefs.addEventListener('submit', async e => {
+		e.preventDefault();
+		try {
+			me = await api('PUT', '/api/me', {
+				friends: checked('friends'),
+				enemies: checked('enemies'),
+				topics: checked('topics'),
+				language: document.querySelector('input[name=language]:checked')?.value || 'BOTH',
+			});
+			message('Saved. Thank you!', true);
+		} catch (err) {
+			message(err.message);
+		}
+	});
+	document.getElementById('copy').addEventListener('click', () =>
+		navigator.clipboard.writeText(`${location.origin}/?token=${encodeURIComponent(token)}`));
+}
+
+function showFatal(e) {
+	app.innerHTML = `<div class="card"><p class="msg error">${esc(e.message)}</p></div>`;
+}
+
+load().catch(showFatal);
+</script>
+</body>
+</html>

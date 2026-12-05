@@ -1,0 +1,68 @@
+package net.xmp.mk.groupselection.web;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import net.xmp.mk.groupselection.Participant.Language;
+
+/** Complete persisted state of one group building event. */
+public class EventData {
+
+	public enum Phase {
+		/** Participants can register and edit their preferences. */
+		OPEN,
+		/** Preferences are frozen. */
+		CLOSED
+	}
+
+	public String title = "Group Selection";
+	public String description = "";
+	public List<String> topics = new ArrayList<>();
+	public int maxGroupSize = 6;
+	public int maxEnemies = 3;
+	public boolean selfRegistration = true;
+	public Phase phase = Phase.OPEN;
+	public boolean resultsPublished = false;
+	public List<ParticipantData> participants = new ArrayList<>();
+	public List<RoundData> rounds = new ArrayList<>();
+	/** Not yet accepted grouping for the next round, or null. */
+	public RoundData proposal;
+
+	public Optional<ParticipantData> participantById(final String id) {
+		return participants.stream().filter(p -> p.id.equals(id)).findFirst();
+	}
+
+	public Optional<ParticipantData> participantByToken(final String token) {
+		if (token == null || token.isBlank()) {
+			return Optional.empty();
+		}
+		return participants.stream().filter(p -> token.equals(p.token)).findFirst();
+	}
+
+	public Optional<ParticipantData> participantByName(final String name) {
+		return participants.stream().filter(p -> p.name.equalsIgnoreCase(name.trim())).findFirst();
+	}
+
+	public static class ParticipantData {
+		public String id;
+		public String name;
+		/** Secret of the person who claimed this name, or null if not yet claimed. */
+		public String token;
+		public boolean submitted;
+		public List<String> friends = new ArrayList<>();
+		public List<String> enemies = new ArrayList<>();
+		public List<String> topics = new ArrayList<>();
+		public Language language = Language.BOTH;
+	}
+
+	public static class RoundData {
+		public List<GroupData> groups = new ArrayList<>();
+		public int conflicts;
+	}
+
+	public static class GroupData {
+		public String topic;
+		public List<String> members = new ArrayList<>();
+	}
+}

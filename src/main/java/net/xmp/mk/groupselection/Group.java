@@ -22,6 +22,10 @@ public class Group {
 		return participants;
 	}
 
+	public String topic() {
+		return topic;
+	}
+
 	public int mutualEnemiesCount() {
 		return participants.stream().mapToInt(p -> p.enemyCountInGroup(this)).reduce(0, Integer::sum);
 	}

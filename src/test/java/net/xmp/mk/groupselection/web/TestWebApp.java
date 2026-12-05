@@ -1,0 +1,196 @@
+package net.xmp.mk.groupselection.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.BodyPublishers;
+import java.net.http.HttpResponse.BodyHandlers;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import io.javalin.Javalin;
+
+public class TestWebApp {
+
+	private static final String PASSWORD = "secret";
+	private static final String ADMIN = "Basic "
+			+ Base64.getEncoder().encodeToString(("admin:" + PASSWORD).getBytes(StandardCharsets.UTF_8));
+	private static final ObjectMapper MAPPER = new ObjectMapper();
+	private final HttpClient http = HttpClient.newHttpClient();
+	private Path dataFile;
+	private Javalin app;
+
+	private record Res(int code, String body) {
+		JsonNode json() throws IOException {
+			return MAPPER.readTree(body);
+		}
+	}
+
+	@Before
+	public void setUp() throws IOException {
+		dataFile = Files.createTempDirectory("groupbuilder").resolve("data.json");
+		app = WebApp.create(new Store(dataFile), PASSWORD).start(0);
+	}
+
+	@After
+	public void tearDown() {
+		app.stop();
+	}
+
+	private Res call(final String method, final String path, final String authHeader, final String authValue,
+			final Object body) throws Exception {
+		final HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + app.port() + path))
+				.method(method, body == null ? BodyPublishers.noBody()
+						: BodyPublishers.ofString(MAPPER.writeValueAsString(body)))
+				.header("Content-Type", "application/json");
+		if (authValue != null) {
+			request.header(authHeader, authValue);
+		}
+		final var response = http.send(request.build(), BodyHandlers.ofString());
+		return new Res(response.statusCode(), response.body());
+	}
+
+	private Res admin(final String method, final String path, final Object body) throws Exception {
+		return call(method, path, "Authorization", ADMIN, body);
+	}
+
+	private Res user(final String method, final String path, final String token, final Object body)
+			throws Exception {
+		return call(method, path, "X-Token", token, body);
+	}
+
+	private String register(final String name) throws Exception {
+		final Res response = user("POST", "/api/register", null, Map.of("name", name));
+		assertThat(response.code()).isEqualTo(200);
+		return response.json().get("token").asText();
+	}
+
+	private void settings(final Map<String, Object> overrides) throws Exception {
+		final Map<String, Object> settings = new java.util.HashMap<>(Map.of("maxGroupSize", 6, "maxEnemies", 3,
+				"selfRegistration", true, "phase", "OPEN", "resultsPublished", false));
+		settings.putAll(overrides);
+		assertThat(admin("PUT", "/api/admin/settings", settings).code()).isEqualTo(200);
+	}
+
+	private static String idOf(final JsonNode state, final String name) {
+		return StreamSupport.stream(state.get("participants").spliterator(), false)
+				.filter(p -> p.get("name").asText().equals(name)).findFirst().get().get("id").asText();
+	}
+
+	@Test
+	public void adminNeedsPassword() throws Exception {
+		assertThat(call("GET", "/admin", null, null, null).code()).isEqualTo(401);
+		assertThat(call("GET", "/api/admin/state", null, null, null).code()).isEqualTo(401);
+		assertThat(call("GET", "/api/admin/state", "Authorization", "Basic YWRtaW46d3Jvbmc=", null).code())
+				.isEqualTo(401);
+		assertThat(admin("GET", "/api/admin/state", null).code()).isEqualTo(200);
+		assertThat(admin("GET", "/admin", null).code()).isEqualTo(200);
+		assertThat(call("GET", "/", null, null, null).code()).isEqualTo(200);
+	}
+
+	@Test
+	public void participantRegistersAndSavesPreferences() throws Exception {
+		settings(Map.of("topics", List.of("AI", "Climate"), "maxEnemies", 1));
+		admin("POST", "/api/admin/participants", Map.of("names", List.of("Ann", "Bob", "Cid")));
+		final JsonNode state = admin("GET", "/api/admin/state", null).json();
+
+		final String token = user("POST", "/api/register", null, Map.of("participantId", idOf(state, "Ann"))).json()
+				.get("token").asText();
+		assertThat(user("POST", "/api/register", null, Map.of("participantId", idOf(state, "Ann"))).code())
+				.isEqualTo(409);
+
+		final Res saved = user("PUT", "/api/me", token, Map.of("friends", List.of(idOf(state, "Bob")), "enemies",
+				List.of(idOf(state, "Cid")), "topics", List.of("AI"), "language", "GERMAN"));
+		assertThat(saved.code()).isEqualTo(200);
+		final JsonNode me = user("GET", "/api/me", token, null).json();
+		assertThat(me.get("name").asText()).isEqualTo("Ann");
+		assertThat(me.get("submitted").asBoolean()).isTrue();
+		assertThat(me.get("language").asText()).isEqualTo("GERMAN");
+
+		// Too many people to avoid
+		assertThat(user("PUT", "/api/me", token, Map.of("enemies", List.of(idOf(state, "Bob"), idOf(state, "Cid"))))
+				.code()).isEqualTo(400);
+		// Unknown topic
+		assertThat(user("PUT", "/api/me", token, Map.of("topics", List.of("Cooking"))).code()).isEqualTo(400);
+		// Wrong token
+		assertThat(user("GET", "/api/me", "nope", null).code()).isEqualTo(401);
+		// The public view does not leak tokens or preferences
+		assertThat(user("GET", "/api/event", null, null).body()).doesNotContain(token).doesNotContain("GERMAN");
+	}
+
+	@Test
+	public void closedFormRejectsChanges() throws Exception {
+		final String token = register("Ann");
+		settings(Map.of("phase", "CLOSED"));
+		assertThat(user("PUT", "/api/me", token, Map.of()).code()).isEqualTo(409);
+		assertThat(user("POST", "/api/register", null, Map.of("name", "Bob")).code()).isEqualTo(409);
+	}
+
+	@Test
+	public void selfRegistrationCanBeDisabled() throws Exception {
+		settings(Map.of("selfRegistration", false));
+		assertThat(user("POST", "/api/register", null, Map.of("name", "Bob")).code()).isEqualTo(400);
+	}
+
+	@Test
+	public void roundsAreGeneratedAcceptedAndPublished() throws Exception {
+		for (final String name : List.of("Ann", "Bob", "Cid", "Dan", "Eve", "Fay")) {
+			register(name);
+		}
+		settings(Map.of("maxGroupSize", 3, "phase", "CLOSED"));
+
+		JsonNode state = admin("POST", "/api/admin/proposal", null).json();
+		assertThat(state.get("proposal").get("groups")).hasSize(2);
+		state = admin("POST", "/api/admin/proposal/accept", null).json();
+		assertThat(state.get("rounds")).hasSize(1);
+		assertThat(state.get("proposal").isNull()).isTrue();
+		admin("POST", "/api/admin/proposal", null);
+		admin("POST", "/api/admin/proposal/accept", null);
+
+		assertThat(user("GET", "/api/event", null, null).json().get("results").isNull()).isTrue();
+		settings(Map.of("maxGroupSize", 3, "phase", "CLOSED", "resultsPublished", true));
+		final JsonNode results = user("GET", "/api/event", null, null).json().get("results");
+		assertThat(results).hasSize(2);
+		final List<String> roundOneNames = StreamSupport.stream(results.get(0).spliterator(), false)
+				.flatMap(g -> StreamSupport.stream(g.get("members").spliterator(), false))
+				.map(m -> m.get("name").asText()).sorted().collect(Collectors.toList());
+		assertThat(roundOneNames).containsExactly("Ann", "Bob", "Cid", "Dan", "Eve", "Fay");
+
+		state = admin("DELETE", "/api/admin/rounds/last", null).json();
+		assertThat(state.get("rounds")).hasSize(1);
+	}
+
+	@Test
+	public void deletingParticipantRemovesReferences() throws Exception {
+		final String token = register("Ann");
+		register("Bob");
+		final String bob = idOf(admin("GET", "/api/admin/state", null).json(), "Bob");
+		user("PUT", "/api/me", token, Map.of("friends", List.of(bob)));
+		final JsonNode state = admin("DELETE", "/api/admin/participants/" + bob, null).json();
+		assertThat(state.get("participants")).hasSize(1);
+		assertThat(state.get("participants").get(0).get("friends")).isEmpty();
+	}
+
+	@Test
+	public void stateSurvivesRestart() throws Exception {
+		register("Ann");
+		final String name = new Store(dataFile).read(e -> e.participants.get(0).name);
+		assertThat(name).isEqualTo("Ann");
+	}
+}

@@ -122,7 +122,10 @@ tailscale funnel reset    # or: tailscale serve reset
 Notes:
 
 - The URL works only while the laptop is on, online, and the container runs.
-  Do not let the laptop sleep during the event.
+  Do not let the laptop sleep during the event, also not with the lid closed.
+  Keep it awake while a command runs: `systemd-inhibit --what=sleep:idle:handle-lid-switch sleep infinity`
+  (Linux) or `caffeinate -dis` (macOS). Stop the command with Ctrl+C after the event.
+- `docker compose ps` shows `healthy` while the app answers.
 - With Funnel, the admin page is on the internet. It is protected only by
   `ADMIN_PASSWORD`. Use a long random password. After 10 wrong passwords in
   15 minutes, the app blocks that client for the rest of the 15 minutes. It

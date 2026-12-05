@@ -12,4 +12,7 @@ USER app
 ENV PORT=8080 DATA_FILE=/data/groupbuilder.json
 EXPOSE 8080
 VOLUME /data
+# "docker compose ps" shows "unhealthy" if the app stops answering.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD curl --fail --silent --output /dev/null http://localhost:${PORT}/api/event || exit 1
 CMD ["java", "-jar", "/app/groupbuilder.jar"]

@@ -426,6 +426,12 @@ textarea.input {
 	height: 1px;
 	background: var(--line);
 }
+.code-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
 .inline-form {
 	display: flex;
 	gap: 8px;

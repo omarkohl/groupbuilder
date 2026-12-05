@@ -166,14 +166,19 @@
 					>
 					<label class="field"
 						><span data-i18n="Join code (optional)">Join code (optional)</span
-						><input
-							class="input"
-							id="joinCode"
-							maxlength="30"
-							autocomplete="off"
-							spellcheck="false"
-							style="max-width: 14em"
-						/>
+						><span class="code-row"
+							><input
+								class="input"
+								id="joinCode"
+								maxlength="30"
+								autocomplete="off"
+								autocapitalize="none"
+								spellcheck="false"
+								style="max-width: 14em"
+							/><button class="btn sm secondary" type="button" id="newJoinCode" data-i18n="Make a code">
+								Make a code
+							</button></span
+						>
 						<small
 							data-i18n="If set, people need this code to join and to see names and groups. The QR code and the copied link contain it. Show it in the room only."
 							>If set, people need this code to join and to see names and groups. The QR code and the copied link
@@ -656,6 +661,14 @@
 			});
 
 			$('search').addEventListener('input', renderParticipants);
+			// 8 small letters: quick to type on a phone, no shift or digit keyboard. Letters that look alike
+			// (i, l, o) are left out. 23^8 codes are enough, because wrong codes are rate limited.
+			$('newJoinCode').addEventListener('click', () => {
+				const letters = 'abcdefghjkmnpqrstuvwxyz';
+				const random = crypto.getRandomValues(new Uint32Array(8));
+				$('joinCode').value = Array.from(random, n => letters[n % letters.length]).join('');
+				$('joinCode').focus();
+			});
 			$('filter').addEventListener('change', renderParticipants);
 			$('participants').addEventListener('change', e => {
 				const id = e.target.dataset.here;

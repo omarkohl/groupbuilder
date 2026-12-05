@@ -15,6 +15,21 @@ test.describe('admin', () => {
     expect((await request.get('/api/admin/state')).status()).toBe(401);
   });
 
+  test('makes a random join code that is easy to type', async ({ browser }, testInfo) => {
+    const page = await adminPage(browser, testInfo);
+    await page.goto('/admin');
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Make a code' }).click();
+    const code = await page.getByLabel('Join code (optional)').inputValue();
+    expect(code).toMatch(/^[a-hjkmnp-z]{8}$/);
+    await page.getByRole('button', { name: 'Make a code' }).click();
+    await expect(page.getByLabel('Join code (optional)')).not.toHaveValue(code);
+
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.getByText('Settings saved')).toBeVisible();
+    expect((await admin.state()).joinCode).toHaveLength(8);
+  });
+
   test('sets up an event, makes groups and publishes them', async ({ browser }, testInfo) => {
     const page = await adminPage(browser, testInfo);
     await page.goto('/admin');

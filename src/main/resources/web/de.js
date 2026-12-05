@@ -269,6 +269,7 @@ const GB_DE = {
 	"Minutes for round {n}": "Minuten für Runde {n}",
 	"min": "Min.",
 	"Start timer": "Timer starten",
+	"Make a code": "Code erzeugen",
 	"Stop the timer of round {n} first.": "Beende zuerst den Timer von Runde {n}.",
 	"Round {n}: {time} · {note}": "Runde {n}: {time} · {note}",
 	"Timer started": "Timer gestartet",

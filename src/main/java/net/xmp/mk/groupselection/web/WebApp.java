@@ -254,14 +254,21 @@ public final class WebApp {
 			final PresenceRequest request = ctx.bodyAsClass(PresenceRequest.class);
 			ctx.json(store.update(event -> {
 				for (final String id : request.ids() == null ? List.<String>of() : request.ids()) {
-					participant(event, id).absent = !request.here();
-					if (!request.here() && event.proposal != null) {
-						event.proposal.groups.forEach(g -> g.members.remove(id));
-					}
+					setPresence(event, participant(event, id), request.here());
 				}
 				return event;
 			}));
 		});
+		// These two choose the people on the server, at the moment of the click. A list from the admin page can be
+		// some seconds old: somebody who answered in this time must not be marked as not here.
+		app.put("/api/admin/presence/all", ctx -> ctx.json(store.update(event -> {
+			event.participants.forEach(p -> setPresence(event, p, true));
+			return event;
+		})));
+		app.put("/api/admin/presence/unanswered", ctx -> ctx.json(store.update(event -> {
+			event.participants.stream().filter(p -> !p.submitted).forEach(p -> setPresence(event, p, false));
+			return event;
+		})));
 		app.post("/api/admin/participants/{id}/late", ctx -> ctx.json(store.update(event -> {
 			final ParticipantData participant = participant(event, ctx.pathParam("id"));
 			participant.absent = false;
@@ -696,6 +703,14 @@ public final class WebApp {
 			throw UserError.bad("Please enter a name with 1 to {max} characters.", "max", MAX_NAME_LENGTH);
 		}
 		return trimmed;
+	}
+
+	/** People who are not here are also taken out of the proposal. */
+	private static void setPresence(final EventData event, final ParticipantData p, final boolean here) {
+		p.absent = !here;
+		if (!here && event.proposal != null) {
+			event.proposal.groups.forEach(g -> g.members.remove(p.id));
+		}
 	}
 
 	private static String newSecret() {

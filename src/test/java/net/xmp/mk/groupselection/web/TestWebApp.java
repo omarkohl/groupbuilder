@@ -286,6 +286,21 @@ public class TestWebApp {
 	}
 
 	@Test
+	public void unansweredPeopleAreChosenAtTheMomentOfTheClick() throws Exception {
+		final String ann = register("Ann");
+		register("Bob");
+		// The admin page has loaded the list. Then Ann answers, and after that the admin clicks.
+		assertThat(user("PUT", "/api/me", ann, Map.of("language", "GERMAN")).code()).isEqualTo(200);
+
+		JsonNode state = admin("PUT", "/api/admin/presence/unanswered", null).json();
+		assertThat(state.get("participants").get(0).get("absent").asBoolean()).as("Ann answered").isFalse();
+		assertThat(state.get("participants").get(1).get("absent").asBoolean()).isTrue();
+
+		state = admin("PUT", "/api/admin/presence/all", null).json();
+		assertThat(state.get("participants").get(1).get("absent").asBoolean()).isFalse();
+	}
+
+	@Test
 	public void backupCanBeRestored() throws Exception {
 		final String token = register("Ann");
 		final Res backup = admin("GET", "/api/admin/backup", null);

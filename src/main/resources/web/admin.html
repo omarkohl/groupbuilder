@@ -304,7 +304,7 @@
 				try {
 					state = await api(method, path, body);
 					render();
-					if (okText) toast(okText);
+					if (okText) toast(typeof okText === 'function' ? okText(state) : okText);
 					return true;
 				} catch (e) {
 					toast(e.message, true);
@@ -760,18 +760,14 @@
 						);
 						break;
 					case 'allHere':
-						act(
-							'PUT',
-							'/api/admin/presence',
-							{ids: state.participants.map(x => x.id), here: true},
-							t('Everyone is here'),
+						act('PUT', '/api/admin/presence/all', undefined, t('Everyone is here'));
+						break;
+					case 'unansweredAway':
+						// The server chooses the people: the list on this page can be some seconds old.
+						act('PUT', '/api/admin/presence/unanswered', undefined, now =>
+							t('Marked as not here: {n}', {n: now.participants.filter(x => !x.submitted).length}),
 						);
 						break;
-					case 'unansweredAway': {
-						const ids = state.participants.filter(x => !x.submitted).map(x => x.id);
-						act('PUT', '/api/admin/presence', {ids, here: false}, t('Marked as not here: {n}', {n: ids.length}));
-						break;
-					}
 					case 'accept':
 						act('POST', '/api/admin/proposal/accept', undefined, t('Round accepted'));
 						break;

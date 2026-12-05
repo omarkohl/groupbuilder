@@ -29,6 +29,11 @@ test('pages fit the screen', async ({ page, browser, request }, testInfo) => {
   await expectNoHorizontalScroll(page);
   await page.screenshot({ path: testInfo.outputPath('results.png'), fullPage: true });
 
+  await page.goto('/present');
+  await expect(page.locator('.present-group')).toHaveCount(3);
+  await expectNoHorizontalScroll(page);
+  await page.screenshot({ path: testInfo.outputPath('present.png'), fullPage: true });
+
   const adminView = await adminPage(browser, testInfo);
   for (const tab of ['participants', 'groups', 'settings']) {
     await adminView.goto(`/admin#${tab}`);

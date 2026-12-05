@@ -102,6 +102,7 @@ public class TestWebApp {
 		assertThat(admin("GET", "/api/admin/state", null).code()).isEqualTo(200);
 		assertThat(admin("GET", "/admin", null).code()).isEqualTo(200);
 		assertThat(call("GET", "/", null, null, null).code()).isEqualTo(200);
+		assertThat(call("GET", "/present", null, null, null).code()).isEqualTo(200);
 	}
 
 	@Test

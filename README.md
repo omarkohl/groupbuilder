@@ -11,6 +11,8 @@ admin makes the groups and publishes them.
 
 - Participant page: `/`
 - Admin page: `/admin` (user `admin`, password from `ADMIN_PASSWORD`)
+- Presenter page: `/present` (for a projector; no login, shows only the
+  published groups)
 
 Workflow:
 
@@ -27,9 +29,11 @@ Workflow:
 4. Groups → "Make groups". Broken "Avoid" wishes are shown. Click "Try again"
    until you are satisfied, then "Accept". Repeat for more rounds. Later rounds
    avoid repeated pairs and used topics.
-5. Turn on "Groups visible". Each participant sees their own group.
+5. Turn on "Groups visible". Each participant sees their own group. To show
+   all groups on a projector, open `/present` ("Present" on the admin page).
+   Use the arrow keys to change the round, and `f` for full screen.
 
-Both pages work on mobile and desktop, and update automatically.
+All pages work on mobile and desktop, and update automatically.
 
 Configuration (environment variables):
 

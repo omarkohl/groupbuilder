@@ -355,3 +355,29 @@ body.has-savebar .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
 .skeleton { height: 160px; border-radius: var(--radius); background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; border: 1px solid var(--line); }
 @keyframes shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Presenter mode: big type for a projector, all groups on one screen if possible */
+body.present { min-height: 100vh; display: flex; flex-direction: column; font-size: clamp(1rem, 1.4vw, 1.6rem); }
+.present-head { background: var(--hero); color: #fff; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: clamp(16px, 2.5vw, 36px) clamp(16px, 3vw, 48px); }
+.present-head > div { flex: 1; min-width: 0; }
+.present-head .eyebrow { font-size: .8em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.present-head h1 { font-size: clamp(1.6rem, 3.6vw, 3.4rem); line-height: 1.1; margin-top: 4px; }
+.present-nav { display: flex; gap: 8px; }
+.present-nav .btn { background: rgba(255, 255, 255, .16); color: #fff; border-color: rgba(255, 255, 255, .35); }
+.present-nav .btn:hover:not(:disabled) { background: rgba(255, 255, 255, .28); }
+.present-nav .btn[aria-label] { font-size: 1.5rem; line-height: 1; min-width: 48px; }
+.present-nav .btn:disabled { opacity: .4; }
+.present main { flex: 1; padding: clamp(16px, 2.5vw, 40px) clamp(16px, 3vw, 48px); }
+.present-groups { display: grid; gap: clamp(12px, 1.6vw, 24px); grid-template-columns: repeat(auto-fit, minmax(min(100%, clamp(240px, 22vw, 420px)), 1fr)); }
+.present-group { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(16px, 1.6vw, 28px); box-shadow: var(--shadow); }
+.present-group .group-head { gap: .7em; margin-bottom: .7em; }
+.present-group .letter { width: 2.4em; height: 2.4em; font-size: 1.2em; border-radius: .5em; background: var(--accent); color: var(--accent-fg); border: 0; }
+.present-group .topic { font-weight: 700; font-size: 1.05em; }
+.present-group .pill.lang { font-size: .7em; }
+.present-group .members li { padding: .25em 0; font-size: 1.05em; }
+.present-group .avatar { width: 2.2em; height: 2.2em; font-size: .65em; }
+.present-wait { display: grid; place-items: center; text-align: center; gap: 12px; min-height: 50vh; color: var(--muted); }
+.present-wait h2 { color: var(--fg); font-size: 1.6em; }
+.spinner { width: 48px; height: 48px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }

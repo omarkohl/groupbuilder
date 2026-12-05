@@ -94,18 +94,20 @@ public final class WebApp {
 
 	public static Javalin create(final Store store, final String adminPassword) {
 		final String participantPage = resource("web/index.html");
+		final String presentPage = resource("web/present.html");
 		final String adminPage = resource("web/admin.html");
 		final String css = resource("web/app.css");
 		final String js = resource("web/app.js");
 
 		return Javalin.create(config -> {
 			config.startup.showJavalinBanner = false;
-			registerRoutes(config.routes, store, adminPassword, participantPage, adminPage, css, js);
+			registerRoutes(config.routes, store, adminPassword, participantPage, presentPage, adminPage, css, js);
 		});
 	}
 
 	private static void registerRoutes(final RoutesConfig app, final Store store, final String adminPassword,
-			final String participantPage, final String adminPage, final String css, final String js) {
+			final String participantPage, final String presentPage, final String adminPage, final String css,
+			final String js) {
 
 		app.exception(IllegalArgumentException.class,
 				(e, ctx) -> ctx.status(400).json(Map.of("error", e.getMessage())));
@@ -116,6 +118,8 @@ public final class WebApp {
 		app.before("/api/admin/*", ctx -> requireAdmin(ctx, adminPassword));
 
 		app.get("/", ctx -> ctx.html(participantPage));
+		// Presenter mode: shows the published groups to everyone, for example on a projector.
+		app.get("/present", ctx -> ctx.html(presentPage));
 		app.get("/admin", ctx -> ctx.html(adminPage));
 		app.get("/app.css", ctx -> ctx.contentType("text/css; charset=utf-8").result(css));
 		app.get("/app.js", ctx -> ctx.contentType("text/javascript; charset=utf-8").result(js));

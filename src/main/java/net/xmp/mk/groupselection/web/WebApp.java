@@ -6,6 +6,7 @@ import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -111,25 +112,49 @@ public final class WebApp {
 	}
 
 	static Javalin create(final Store store, final String adminPassword, final Clock clock) {
-		final String participantPage = resource("web/index.html");
-		final String presentPage = resource("web/present.html");
-		final String adminPage = resource("web/admin.html");
-		final String css = resource("web/app.css");
-		final String js = resource("web/app.js");
-		final String de = resource("web/de.js");
+		return create(store, adminPassword, clock, jarFiles());
+	}
 
+	static Javalin create(final Store store, final String adminPassword, final Clock clock, final WebFiles files) {
 		final LoginLimiter limiter = new LoginLimiter(clock);
 		final LoginLimiter codeLimiter = new LoginLimiter(clock);
 		return Javalin.create(config -> {
 			config.startup.showJavalinBanner = false;
-			registerRoutes(config.routes, store, adminPassword, limiter, codeLimiter, clock, participantPage,
-					presentPage, adminPage, css, js, de);
+			registerRoutes(config.routes, store, adminPassword, limiter, codeLimiter, clock, files);
 		});
 	}
 
+	/** The files of the pages, by name, for example "index.html". */
+	@FunctionalInterface
+	interface WebFiles {
+		String get(String name);
+	}
+
+	private static final List<String> WEB_FILES = List.of("index.html", "present.html", "admin.html", "app.css",
+			"app.js", "de.js");
+
+	/** The files in the jar, read once. A missing file stops the start. */
+	static WebFiles jarFiles() {
+		final Map<String, String> files = new HashMap<>();
+		for (final String name : WEB_FILES) {
+			files.put(name, resource("web/" + name));
+		}
+		return files::get;
+	}
+
+	/** The files in a folder, read on each request: for development, a change shows after a reload. */
+	static WebFiles folderFiles(final Path folder) {
+		return name -> {
+			try {
+				return Files.readString(folder.resolve(name));
+			} catch (final IOException e) {
+				throw new UncheckedIOException(e);
+			}
+		};
+	}
+
 	private static void registerRoutes(final RoutesConfig app, final Store store, final String adminPassword,
-			final LoginLimiter limiter, final LoginLimiter codeLimiter, final Clock clock, final String participantPage,
-			final String presentPage, final String adminPage, final String css, final String js, final String de) {
+			final LoginLimiter limiter, final LoginLimiter codeLimiter, final Clock clock, final WebFiles files) {
 
 		app.exception(UserError.class, (e, ctx) -> ctx.status(e.status).json(Map.of("error", Messages
 				.text(Messages.language(ctx.header("X-Lang"), ctx.header("Accept-Language")), e.text, e.params))));
@@ -142,17 +167,17 @@ public final class WebApp {
 		app.before("/admin", ctx -> requireAdmin(ctx, adminPassword, limiter));
 		app.before("/api/admin/*", ctx -> requireAdmin(ctx, adminPassword, limiter));
 
-		app.get("/", ctx -> ctx.html(participantPage));
+		app.get("/", ctx -> ctx.html(files.get("index.html")));
 		// Presenter mode: shows the published groups to everyone, for example on a projector.
-		app.get("/present", ctx -> ctx.html(presentPage));
-		app.get("/admin", ctx -> ctx.html(adminPage));
-		app.get("/app.css", ctx -> ctx.contentType("text/css; charset=utf-8").result(css));
+		app.get("/present", ctx -> ctx.html(files.get("present.html")));
+		app.get("/admin", ctx -> ctx.html(files.get("admin.html")));
+		app.get("/app.css", ctx -> ctx.contentType("text/css; charset=utf-8").result(files.get("app.css")));
 		app.get("/qr.svg", ctx -> {
 			ctx.header("Cache-Control", "max-age=3600");
 			ctx.contentType("image/svg+xml").result(QrCode.svg(ctx.queryParam("text")));
 		});
-		app.get("/de.js", ctx -> ctx.contentType("text/javascript; charset=utf-8").result(de));
-		app.get("/app.js", ctx -> ctx.contentType("text/javascript; charset=utf-8").result(js));
+		app.get("/de.js", ctx -> ctx.contentType("text/javascript; charset=utf-8").result(files.get("de.js")));
+		app.get("/app.js", ctx -> ctx.contentType("text/javascript; charset=utf-8").result(files.get("app.js")));
 
 		// Participants
 		app.get("/api/event",

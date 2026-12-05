@@ -148,6 +148,16 @@
         <configuration>
           <mainClass>net.xmp.mk.groupselection.web.WebApp</mainClass>
         </configuration>
+        <executions>
+          <!-- mvn test-compile exec:java@dev: the app with mock data, see DevServer and "make dev". -->
+          <execution>
+            <id>dev</id>
+            <configuration>
+              <mainClass>net.xmp.mk.groupselection.web.DevServer</mainClass>
+              <classpathScope>test</classpathScope>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
   </build>

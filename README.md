@@ -159,21 +159,23 @@ The old command line tool that reads from Tally is still available:
 java -cp target/groupselection-0.0.1-SNAPSHOT.jar net.xmp.mk.groupselection.GroupSelection <tally-api-token>
 ```
 
-Tests:
+Common commands are in the `Makefile` (`make` lists them):
 
 ```bash
-mvn test
+make dev        # the app with new mock data on http://localhost:8080, admin password "dev"
+make dev-keep   # the same, but keep the data of the last run (data/dev.json)
+make test       # unit tests
+make e2e        # end-to-end tests
+make format     # format Java, pages and e2e tests
+make check      # all checks before a commit, as in CI (.github/workflows/ci.yml)
 ```
 
-Before a commit, run the checks that CI runs (`.github/workflows/ci.yml`):
-
-```bash
-mvn verify                  # unit tests, Java format check, compiler warnings fail the build
-mvn spotless:apply          # format the Java code
-npm install                 # once, for the lint and format tools
-npm run lint                # ESLint: pages and e2e tests
-npm run format              # Prettier: pages, CSS and e2e tests
-```
+`make dev` makes an open event with 18 names: 12 people answered (one of them
+is not here), 3 chose their name but did not answer, and 3 names are free. It
+prints a personal link for each person; open them in private windows to be
+several people at once. It reads the pages from `src/main/resources/web` on each
+request: after a change, reload the browser. Java changes need a restart. Set
+`PORT` to use another port.
 
 End-to-end tests (Playwright; they build the jar and start it on port 18090):
 

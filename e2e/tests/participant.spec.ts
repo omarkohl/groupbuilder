@@ -8,6 +8,31 @@ test.describe('participant', () => {
     admin = new Admin(request);
   });
 
+  test('web addresses in the description are links', async ({ page }) => {
+    await admin.reset({
+      description:
+        'Read https://example.org/book?id=1 first.\nMore: www.example.com/notes, (see https://en.wikipedia.org/wiki/Owl_(bird)).\n<b>not bold</b>',
+    });
+    await page.goto('/');
+    const description = page.locator('#description');
+    await expect(description.getByRole('link', { name: 'https://example.org/book?id=1', exact: true })).toHaveAttribute(
+      'href',
+      'https://example.org/book?id=1',
+    );
+    await expect(description.getByRole('link', { name: 'www.example.com/notes', exact: true })).toHaveAttribute(
+      'href',
+      'https://www.example.com/notes',
+    );
+    await expect(
+      description.getByRole('link', { name: 'https://en.wikipedia.org/wiki/Owl_(bird)', exact: true }),
+    ).toBeVisible();
+    await expect(description.getByRole('link')).toHaveCount(3);
+    await expect(description).toContainText('first.');
+    // Text stays text.
+    await expect(description).toContainText('<b>not bold</b>');
+    await expect(description.locator('b')).toHaveCount(0);
+  });
+
   test('picks a name from the list, then nobody else can pick it', async ({ page, browser }, testInfo) => {
     await admin.reset({}, ['Ann', 'Bob', 'Cid']);
     await page.goto('/');

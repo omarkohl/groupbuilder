@@ -180,6 +180,13 @@ a {
 	opacity: 0.92;
 	max-width: 60ch;
 	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+.hero p.lead a {
+	color: inherit;
+	font-weight: 600;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
 }
 main.overlap {
 	margin-top: -40px;

@@ -226,6 +226,30 @@ const GB = (() => {
 		(location ? `<span class="pill loc" title="${t('Place')}">${icons.pin}${esc(location)}</span>` : '') +
 		groupLanguage(language);
 
+	/**
+	 * Puts the text into the element and makes web addresses (https://…, http://…, www.…) into links. Builds DOM
+	 * nodes, not HTML, so the text cannot inject anything.
+	 */
+	function linkify(el, text) {
+		el.replaceChildren();
+		let last = 0;
+		for (const m of (text ?? '').matchAll(/\b(?:https?:\/\/|www\.)[^\s<>"]+/gi)) {
+			let url = m[0];
+			// Punctuation at the end belongs to the sentence. A ")" stays only if it closes a "(" of the address.
+			const unbalanced = u => u.split(')').length > u.split('(').length;
+			while (/[.,;:!?'"»”’\]]$/.test(url) || (url.endsWith(')') && unbalanced(url))) url = url.slice(0, -1);
+			el.append(text.slice(last, m.index));
+			const a = document.createElement('a');
+			a.href = /^www\./i.test(url) ? `https://${url}` : url;
+			a.textContent = url;
+			a.target = '_blank';
+			a.rel = 'noopener noreferrer';
+			el.append(a);
+			last = m.index + url.length;
+		}
+		el.append(text.slice(last));
+	}
+
 	const letter = i => String.fromCharCode(65 + i);
 	const matches = (name, query) => name.toLowerCase().includes(query.trim().toLowerCase());
 
@@ -239,6 +263,7 @@ const GB = (() => {
 		translatePage,
 		langSwitch,
 		esc,
+		linkify,
 		avatar,
 		icons,
 		searchBox,

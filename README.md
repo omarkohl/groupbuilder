@@ -38,6 +38,11 @@ Workflow:
    all groups on a projector, open `/present` ("Present" on the admin page).
    Use the arrow keys to change the round, and `f` for full screen.
 
+Data: Settings → "Download backup" saves everything in one JSON file.
+"Restore backup" loads it again. "Start a new event" keeps the names and
+settings, and deletes answers and groups. In Groups, "Download as CSV" and
+"Print" export the groups.
+
 All pages work on mobile and desktop, and update automatically.
 
 Configuration (environment variables):

@@ -7,9 +7,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -250,9 +252,85 @@ public final class WebApp {
 			return event;
 		})));
 		app.post("/api/admin/reset", ctx -> {
-			store.replace(new EventData());
+			if ("true".equals(ctx.queryParam("keepNames"))) {
+				ctx.json(store.update(WebApp::newEventWithSameNames));
+			} else {
+				store.replace(new EventData());
+				ctx.json(store.read(event -> event));
+			}
+		});
+		app.get("/api/admin/backup", ctx -> {
+			ctx.header("Content-Disposition", "attachment; filename=\"groupbuilder-backup-" + LocalDate.now() + ".json\"");
 			ctx.json(store.read(event -> event));
 		});
+		app.post("/api/admin/restore", ctx -> {
+			final EventData data;
+			try {
+				data = ctx.bodyAsClass(EventData.class);
+			} catch (final RuntimeException e) {
+				throw new IllegalArgumentException("This is not a backup file of this app.");
+			}
+			validateBackup(data);
+			GroupingService.fillMissingLanguages(data);
+			store.replace(data);
+			ctx.json(store.read(event -> event));
+		});
+		app.get("/api/admin/groups.csv", ctx -> {
+			ctx.header("Content-Disposition", "attachment; filename=\"groups-" + LocalDate.now() + ".csv\"");
+			ctx.contentType("text/csv; charset=utf-8").result(store.read(WebApp::groupsCsv));
+		});
+	}
+
+	/** Clears answers, rounds and claimed names, but keeps the settings and the list of names. */
+	private static EventData newEventWithSameNames(final EventData event) {
+		for (final ParticipantData participant : event.participants) {
+			release(participant, true);
+			participant.absent = false;
+		}
+		event.rounds = new ArrayList<>();
+		event.proposal = null;
+		event.phase = Phase.OPEN;
+		event.resultsPublished = false;
+		return event;
+	}
+
+	private static void validateBackup(final EventData data) {
+		if (data == null || data.participants == null || data.rounds == null || data.topics == null) {
+			throw new IllegalArgumentException("This is not a backup file of this app.");
+		}
+		final Set<String> ids = new HashSet<>();
+		for (final ParticipantData p : data.participants) {
+			if (p.id == null || p.name == null || !ids.add(p.id)) {
+				throw new IllegalArgumentException("The backup file is damaged: participant ids are missing or not unique.");
+			}
+		}
+	}
+
+	/** One line for each person in each round, for a spreadsheet. */
+	static String groupsCsv(final EventData event) {
+		final StringBuilder csv = new StringBuilder("\uFEFFRound,Group,Topic,Language,Name\r\n");
+		for (int r = 0; r < event.rounds.size(); r++) {
+			final List<GroupData> groups = event.rounds.get(r).groups;
+			for (int g = 0; g < groups.size(); g++) {
+				final GroupData group = groups.get(g);
+				for (final String id : group.members) {
+					final String name = event.participantById(id).map(p -> p.name).orElse("(removed)");
+					csv.append(r + 1).append(',').append((char) ('A' + g)).append(',').append(csvField(group.topic))
+							.append(',').append(group.language == null ? "" : group.language).append(',')
+							.append(csvField(name)).append("\r\n");
+				}
+			}
+		}
+		return csv.toString();
+	}
+
+	private static String csvField(final String value) {
+		if (value == null) {
+			return "";
+		}
+		// A leading = + - @ would make spreadsheets run the cell as a formula.
+		final String safe = value.matches("^[=+\\-@].*") ? "'" + value : value;
+		return "\"" + safe.replace("\"", "\"\"") + "\"";
 	}
 
 	private static void requireAdmin(final Context ctx, final String adminPassword) {

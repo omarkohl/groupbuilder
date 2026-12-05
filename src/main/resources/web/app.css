@@ -390,3 +390,18 @@ body.present { min-height: 100vh; display: flex; flex-direction: column; font-si
 .spinner { width: 48px; height: 48px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--accent); animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+/* Print the groups of the admin page, for example for a wall */
+@media print {
+	:root { --bg: #fff; --surface: #fff; color-scheme: light; }
+	body { background: #fff; }
+	body.printing .topbar, body.printing .tabs, body.printing main > section.card:first-of-type,
+	body.printing [data-panel]:not([data-panel="groups"]), body.printing #groups > :not(.print-target),
+	body.printing .btn, body.printing .quality, body.printing .toast { display: none !important; }
+	body.printing [data-panel="groups"] { display: block !important; }
+	body.printing #groups > .print-target { margin-bottom: 24px; }
+	.avatar, .letter { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	body.printing .card { box-shadow: none; border: 0; padding: 0; }
+	body.printing #groups > .print-target + .print-target { break-before: page; }
+	.group, .present-group { break-inside: avoid; }
+}

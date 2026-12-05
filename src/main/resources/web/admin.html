@@ -77,10 +77,23 @@
 				<span><strong>People can add their name</strong><small>If off, people can only pick a name from your list</small></span></label>
 			<div class="btn-row" style="margin-top:24px"><button class="btn" type="submit">Save settings</button></div>
 		</form>
-		<section class="card">
-			<h2>Reset</h2>
-			<p class="muted" style="margin:8px 0 16px">Delete all participants, answers, groups and settings. Use this to start a new event.</p>
-			<button class="btn danger secondary" type="button" data-act="reset">Reset everything</button>
+		<section class="card stack">
+			<div><h2>Backup</h2>
+				<p class="muted" style="margin-top:8px">A backup file contains everything: settings, names, answers, personal links and groups.</p></div>
+			<div class="btn-row">
+				<a class="btn secondary" href="/api/admin/backup" download>Download backup</a>
+				<label class="btn secondary">Restore backup<input type="file" id="restore" accept="application/json,.json" hidden></label>
+			</div>
+		</section>
+		<section class="card stack">
+			<div><h2>Start a new event</h2>
+				<p class="muted" style="margin-top:8px">Keep the settings and the list of names. Delete the answers and the groups. All names become free again.</p></div>
+			<div class="btn-row"><button class="btn secondary" type="button" data-act="newEvent">Start a new event</button></div>
+		</section>
+		<section class="card stack">
+			<div><h2>Reset</h2>
+				<p class="muted" style="margin-top:8px">Delete all participants, answers, groups and settings.</p></div>
+			<div class="btn-row"><button class="btn danger secondary" type="button" data-act="reset">Reset everything</button></div>
 		</section>
 	</div>
 </main>
@@ -272,6 +285,11 @@ function renderGroups() {
 			<div class="btn-row"><button class="btn" type="button" data-act="propose"${here.length ? '' : ' disabled'}>Make groups</button></div>
 		</section>`);
 	}
+	if (state.rounds.length) {
+		parts.push(`<div class="btn-row no-print">
+			<a class="btn sm secondary" href="/api/admin/groups.csv" download>Download as CSV</a>
+			<button class="btn sm secondary" type="button" data-act="print">Print all rounds</button></div>`);
+	}
 	state.rounds.slice().reverse().forEach((round, i) => {
 		const n = state.rounds.length - i;
 		const pairs = conflictsOf(round).length;
@@ -279,6 +297,7 @@ function renderGroups() {
 			<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
 				<h2 style="flex:1;white-space:nowrap">Round ${n}</h2>
 				${round.quality ? '' : `<span class="pill ${pairs ? 'bad' : 'good'}">${pairs ? `${pairs} “Avoid” wish${pairs > 1 ? 'es' : ''} not respected` : 'All wishes respected'}</span>`}
+				<button class="btn sm secondary" type="button" data-act="print" data-print-round="${n}">Print</button>
 				${n === state.rounds.length ? '<button class="btn sm danger secondary" type="button" data-act="undo">Remove</button>' : ''}
 			</div>
 			${qualityTiles(round.quality)}
@@ -382,11 +401,60 @@ document.body.addEventListener('click', async e => {
 			if (await ask({title: `Remove round ${state.rounds.length}?`, confirm: 'Remove', danger: true}))
 				act('DELETE', '/api/admin/rounds/last', undefined, 'Round removed');
 			break;
-		case 'reset':
-			if (await ask({title: 'Reset everything?', text: 'All participants, answers, groups and settings are deleted. You cannot undo this.', confirm: 'Reset everything', danger: true})) {
+		case 'reset': {
+			const r = await ask({title: 'Reset everything?', text: 'All participants, answers, groups and settings are deleted. You cannot undo this.',
+				check: {label: 'Download a backup first', checked: true}, confirm: 'Reset everything', danger: true});
+			if (r) {
+				if (r.checked) await downloadBackup();
 				if (await act('POST', '/api/admin/reset', undefined, 'Everything was reset')) renderSettings();
 			}
 			break;
+		}
+		case 'newEvent': {
+			const r = await ask({title: 'Start a new event?', text: 'The names and settings stay. All answers, groups and personal links are deleted.',
+				check: {label: 'Download a backup first', checked: true}, confirm: 'Start a new event', danger: true});
+			if (r) {
+				if (r.checked) await downloadBackup();
+				if (await act('POST', '/api/admin/reset?keepNames=true', undefined, 'A new event has started')) renderSettings();
+			}
+			break;
+		}
+		case 'print': printRounds(b.dataset.printRound); break;
+	}
+});
+
+async function downloadBackup() {
+	// A link click downloads the file without leaving the page.
+	const a = Object.assign(document.createElement('a'), {href: '/api/admin/backup', download: ''});
+	document.body.append(a);
+	a.click();
+	a.remove();
+	// Give the browser time to start the download before the data changes.
+	await new Promise(r => setTimeout(r, 800));
+}
+
+/** Prints one round, or all rounds if round is undefined. */
+function printRounds(round) {
+	document.querySelectorAll('#groups > [data-round]').forEach(el =>
+		el.classList.toggle('print-target', !round || el.dataset.round === round));
+	document.body.classList.add('printing');
+	window.print();
+}
+window.addEventListener('afterprint', () => document.body.classList.remove('printing'));
+
+$('restore').addEventListener('change', async e => {
+	const file = e.target.files[0];
+	e.target.value = '';
+	if (!file) return;
+	let data;
+	try {
+		data = JSON.parse(await file.text());
+	} catch {
+		toast('This is not a backup file of this app.', true);
+		return;
+	}
+	if (await ask({title: 'Restore this backup?', text: `Everything is replaced with the content of “${file.name}”.`, confirm: 'Restore', danger: true})) {
+		if (await act('POST', '/api/admin/restore', data, 'Backup restored')) renderSettings();
 	}
 });
 

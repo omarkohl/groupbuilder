@@ -187,4 +187,56 @@ test.describe('admin', () => {
     await page.getByRole('button', { name: 'Mark everyone as here' }).click();
     await expect(page.locator('#statPeopleLabel')).toHaveText('Participants');
   });
+
+  test('downloads a backup, starts a new event and restores the backup', async ({ browser, request }, testInfo) => {
+    const token = await join(request, 'Ann');
+    await answer(request, token, { language: 'GERMAN' });
+    const page = await adminPage(browser, testInfo);
+    await page.goto('/admin#settings');
+
+    const download = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Download backup' }).click();
+    const file = testInfo.outputPath('backup.json');
+    await (await download).saveAs(file);
+
+    await page.getByRole('button', { name: 'Start a new event' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Download a backup first').uncheck();
+    await dialog.getByRole('button', { name: 'Start a new event' }).click();
+    await expect(page.getByText('A new event has started')).toBeVisible();
+    let state = await admin.state();
+    expect(state.participants.map((p: any) => p.name)).toEqual(['Ann']);
+    expect(state.participants[0].submitted).toBe(false);
+
+    await page.locator('#restore').setInputFiles(file);
+    await page.getByRole('dialog').getByRole('button', { name: 'Restore' }).click();
+    await expect(page.getByText('Backup restored')).toBeVisible();
+    state = await admin.state();
+    expect(state.participants[0].language).toBe('GERMAN');
+  });
+
+  test('exports and prints the groups', async ({ browser, request }, testInfo) => {
+    for (const name of ['Ann', 'Bob', 'Cid', 'Dan']) await join(request, name);
+    await admin.settings({ maxGroupSize: 2, phase: 'CLOSED' });
+    await admin.post('/api/admin/proposal');
+    await admin.post('/api/admin/proposal/accept');
+    const page = await adminPage(browser, testInfo);
+    await page.goto('/admin#groups');
+
+    const download = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Download as CSV' }).click();
+    const csv = testInfo.outputPath('groups.csv');
+    await (await download).saveAs(csv);
+    const text = require('fs').readFileSync(csv, 'utf8');
+    expect(text).toContain('Round,Group,Topic,Language,Name');
+    expect(text.trim().split('\n')).toHaveLength(5);
+
+    await page.evaluate(() => { window.print = () => {}; });
+    await page.locator('[data-round="1"]').getByRole('button', { name: 'Print' }).click();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.topbar')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Make groups' })).toBeHidden();
+    await expect(page.locator('[data-round="1"] .group')).toHaveCount(2);
+    await page.pdf?.({ path: testInfo.outputPath('print.pdf') }).catch(() => {});
+  });
 });

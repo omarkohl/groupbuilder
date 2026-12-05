@@ -243,6 +243,58 @@ public class TestWebApp {
 	}
 
 	@Test
+	public void backupCanBeRestored() throws Exception {
+		final String token = register("Ann");
+		final Res backup = admin("GET", "/api/admin/backup", null);
+		assertThat(backup.code()).isEqualTo(200);
+		admin("POST", "/api/admin/reset", null);
+		assertThat(admin("GET", "/api/admin/state", null).json().get("participants")).isEmpty();
+
+		final Res restored = call("POST", "/api/admin/restore", "Authorization", ADMIN, MAPPER.readTree(backup.body()));
+		assertThat(restored.code()).isEqualTo(200);
+		assertThat(user("GET", "/api/me", token, null).json().get("name").asText()).isEqualTo("Ann");
+
+		assertThat(admin("POST", "/api/admin/restore", Map.of("participants", List.of(Map.of("name", "X")))).code())
+				.isEqualTo(400);
+		assertThat(call("POST", "/api/admin/restore", null, null, MAPPER.readTree(backup.body())).code())
+				.isEqualTo(401);
+	}
+
+	@Test
+	public void newEventKeepsNamesAndSettings() throws Exception {
+		final String token = register("Ann");
+		user("PUT", "/api/me", token, Map.of("language", "GERMAN"));
+		settings(Map.of("maxGroupSize", 4, "phase", "CLOSED", "resultsPublished", true));
+		admin("POST", "/api/admin/proposal", null);
+		admin("POST", "/api/admin/proposal/accept", null);
+
+		final JsonNode state = admin("POST", "/api/admin/reset?keepNames=true", null).json();
+
+		assertThat(state.get("participants").get(0).get("name").asText()).isEqualTo("Ann");
+		assertThat(state.get("participants").get(0).get("token").isNull()).isTrue();
+		assertThat(state.get("participants").get(0).get("language").asText()).isEqualTo("BOTH");
+		assertThat(state.get("rounds")).isEmpty();
+		assertThat(state.get("maxGroupSize").asInt()).isEqualTo(4);
+		assertThat(state.get("phase").asText()).isEqualTo("OPEN");
+		assertThat(state.get("resultsPublished").asBoolean()).isFalse();
+	}
+
+	@Test
+	public void groupsCanBeExportedAsCsv() throws Exception {
+		register("=Ann");
+		register("Bob, Jr.");
+		settings(Map.of("phase", "CLOSED"));
+		admin("POST", "/api/admin/proposal", null);
+		admin("POST", "/api/admin/proposal/accept", null);
+
+		final Res csv = admin("GET", "/api/admin/groups.csv", null);
+
+		assertThat(csv.code()).isEqualTo(200);
+		assertThat(csv.body()).contains("Round,Group,Topic,Language,Name").contains("1,A,,ANY,\"'=Ann\"")
+				.contains("\"Bob, Jr.\"");
+	}
+
+	@Test
 	public void stateSurvivesRestart() throws Exception {
 		register("Ann");
 		final String name = new Store(dataFile).read(e -> e.participants.get(0).name);

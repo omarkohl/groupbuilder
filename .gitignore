@@ -54,3 +54,4 @@ Thumbs.db
 
 # Runtime data of the web app
 data/
+.env

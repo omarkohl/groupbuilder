@@ -1,0 +1,15 @@
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /src
+COPY pom.xml .
+RUN mvn -q dependency:go-offline
+COPY src src
+RUN mvn -q package
+
+FROM eclipse-temurin:21-jre
+RUN useradd --system --uid 10001 app && mkdir /data && chown app /data
+COPY --from=build /src/target/groupselection-0.0.1-SNAPSHOT.jar /app/groupbuilder.jar
+USER app
+ENV PORT=8080 DATA_FILE=/data/groupbuilder.json
+EXPOSE 8080
+VOLUME /data
+CMD ["java", "-jar", "/app/groupbuilder.jar"]

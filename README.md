@@ -35,6 +35,23 @@ Configuration (environment variables):
 | `PORT`           | `8080`                   | HTTP port                                  |
 | `DATA_FILE`      | `data/groupbuilder.json` | All data. Back up this file to keep a copy |
 
+## Run with Docker
+
+```bash
+echo "ADMIN_PASSWORD=$(openssl rand -base64 18)" > .env   # once
+docker compose up -d --build
+# open http://localhost:8080/ and http://localhost:8080/admin
+```
+
+- The data is in the Docker volume `groupbuilder-data`. It stays when you
+  stop or rebuild the container. `docker compose down -v` deletes it.
+- Backup: `docker compose cp groupbuilder:/data/groupbuilder.json .`
+- Logs: `docker compose logs -f`
+- Stop: `docker compose down`
+
+The port is bound to `127.0.0.1` only. Other computers cannot connect
+directly.
+
 ## Develop
 
 Install dependencies (Ubuntu 24.04):

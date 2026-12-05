@@ -1,0 +1,14 @@
+services:
+  groupbuilder:
+    build: .
+    restart: unless-stopped
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+    ports:
+      # Only reachable from this computer. Tailscale publishes it.
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - groupbuilder-data:/data
+
+volumes:
+  groupbuilder-data:

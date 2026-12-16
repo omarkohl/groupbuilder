@@ -3,6 +3,9 @@
 Project to form discussion groups based on comfort between individuals as well
 as topic preferences.
 
+> This is a fork of [sitakr/groupbuilder](https://bitbucket.org/sitakr/groupbuilder)
+> with improvements, such as a web app that replaces the Tally form.
+
 ## Web app
 
 The web app replaces the Tally form. Participants register, choose who they

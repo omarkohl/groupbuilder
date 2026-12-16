@@ -4,25 +4,44 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
-      maven-plugins:
-        patterns: ['org.apache.maven.plugins:*', 'org.codehaus.mojo:*', 'com.diffplug.spotless:*']
+      maven:
+        patterns: ['*']
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
-      lint-tools:
+      npm:
         patterns: ['*']
   - package-ecosystem: npm
     directory: /e2e
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm-e2e:
+        patterns: ['*']
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      docker:
+        patterns: ['*']
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ['*']

@@ -1,6 +1,6 @@
 # Common commands. "make" alone lists them.
 .DEFAULT_GOAL := help
-.PHONY: help dev dev-keep run build test e2e lint format check setup docker-up docker-down docker-logs clean
+.PHONY: help dev dev-keep run build test e2e lint format check setup screenshots docker-up docker-down docker-logs clean
 
 JAR := target/groupselection-0.0.1-SNAPSHOT.jar
 
@@ -24,6 +24,9 @@ test: ## Unit tests
 
 e2e: e2e/node_modules ## End-to-end tests (Playwright)
 	cd e2e && npx playwright test
+
+screenshots: e2e/node_modules ## Make the screenshots in docs/images (needs cwebp)
+	cd e2e && npx playwright test -c screenshots.config.ts
 
 lint: node_modules ## ESLint for the pages and e2e tests
 	npm run -s lint

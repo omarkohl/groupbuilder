@@ -18,6 +18,11 @@ updates:
     groups:
       npm:
         patterns: ['*']
+    ignore:
+      # typescript-eslint 8.x supports only typescript <6.1.0, so TypeScript 7
+      # breaks `npm ci`. Remove when typescript-eslint supports it (#18).
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
   - package-ecosystem: npm
     directory: /e2e
     schedule:

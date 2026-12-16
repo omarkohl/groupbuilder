@@ -68,7 +68,7 @@ test.describe('admin', () => {
     await expect(page.locator('#statAnswered')).toHaveText('1');
 
     // Close the form and make groups.
-    await page.locator('label.switch', { hasText: 'Form open' }).click();
+    await page.locator('label.switch strong', { hasText: 'Form open' }).click();
     await expect(page.getByText('The form is closed')).toBeVisible();
     await page.getByRole('tab', { name: /Groups/ }).click();
     await expect(page.getByText('5 people have not answered.', { exact: false })).toBeVisible();
@@ -95,7 +95,7 @@ test.describe('admin', () => {
     await expect(page.locator('#statRounds')).toHaveText('1');
 
     // Publish
-    await page.locator('label.switch', { hasText: 'Groups visible' }).click();
+    await page.locator('label.switch strong', { hasText: 'Groups visible' }).click();
     await expect(page.getByText('Participants can see the groups')).toBeVisible();
     await expect(page.locator('#nextStep')).toContainText('participants can see their groups');
 

@@ -22,7 +22,8 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    command: 'mvn -q -f ../pom.xml -DskipTests package && java -jar ../target/groupselection-0.0.1-SNAPSHOT.jar',
+    // In CI a step before builds the jar, so that build errors show in the log.
+    command: `${process.env.CI ? '' : 'mvn -q -f ../pom.xml -DskipTests package && '}java -jar ../target/groupselection-0.0.1-SNAPSHOT.jar`,
     url: `http://localhost:${PORT}/api/event`,
     env: {
       PORT: String(PORT),

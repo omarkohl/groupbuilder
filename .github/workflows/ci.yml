@@ -69,4 +69,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: docker build -t groupbuilder .
+      - uses: docker/setup-buildx-action@v4
+      # The cache keeps the Maven dependencies, so that most builds do not need
+      # Maven Central. It and Docker Hub sometimes refuse requests: try twice.
+      - id: build
+        continue-on-error: true
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - if: steps.build.outcome == 'failure'
+        run: sleep 60
+      - if: steps.build.outcome == 'failure'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -3,7 +3,8 @@ WORKDIR /src
 COPY pom.xml .
 RUN mvn -q dependency:go-offline
 COPY src src
-RUN mvn -q package
+# Offline: only the step above needs the network. CI runs the tests in a different job.
+RUN mvn -o -q -DskipTests package
 
 FROM eclipse-temurin:24-jre
 RUN useradd --system --uid 10001 app && mkdir /data && chown app /data

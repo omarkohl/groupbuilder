@@ -6,7 +6,7 @@ COPY src src
 # Offline: only the step above needs the network. CI runs the tests in a different job.
 RUN mvn -o -q -DskipTests package
 
-FROM eclipse-temurin:24-jre
+FROM eclipse-temurin:27-jre
 RUN useradd --system --uid 10001 app && mkdir /data && chown app /data
 COPY --from=build /src/target/groupselection-0.0.1-SNAPSHOT.jar /app/groupbuilder.jar
 USER app
